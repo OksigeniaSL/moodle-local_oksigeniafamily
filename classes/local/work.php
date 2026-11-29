@@ -119,7 +119,7 @@ class work {
             'key' => self::COMPONENT,
             'title' => get_string('nav:families', self::COMPONENT),
             'url' => (new \moodle_url('/local/oksigeniafamily/index.php'))->out(false),
-            'status' => implode(' · ', [
+            'status' => implode(', ', [
                 self::figure('work:status:families', $families),
                 self::figure('work:status:children', $children),
                 self::figure('work:status:accounts', $accounts),
@@ -203,7 +203,7 @@ class work {
             'key' => self::COMPONENT . '-consents',
             'title' => get_string('consent:title', self::COMPONENT),
             'url' => (new \moodle_url('/local/oksigeniafamily/consents.php', $pageparams))->out(false),
-            'status' => implode(' · ', $figures),
+            'status' => implode(', ', $figures),
             'alerts' => $alerts,
             'actions' => [
                 ['label' => get_string('consent:new', self::COMPONENT),

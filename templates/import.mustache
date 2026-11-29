@@ -50,7 +50,7 @@
             <li class="okf-jobrow">
                 <a href="{{url}}" class="okf-strong">{{filename}}</a>
                 <span class="okf-chip okf-chip-{{kind}}">{{status}}</span>
-                <span class="okf-line">{{by}}{{#progresslabel}} · {{progresslabel}}{{/progresslabel}}</span>
+                <span class="okf-line"><span>{{by}}</span>{{#progresslabel}}<span>{{progresslabel}}</span>{{/progresslabel}}</span>
             </li>
             {{/jobs}}
         </ul>

@@ -432,7 +432,10 @@ class consent_view {
             'name' => $name,
             'answer' => get_string($answer->answer === consent::YES ? 'consent:yes' : 'consent:no', $component),
             'chip' => $answer->answer === consent::YES ? 'okf-chip-ok' : 'okf-chip-bad',
-            'detail' => self::datetime((int) $answer->timecreated) . ' · ' . self::channel($answer->channel),
+            'detail' => get_string('consent:answeredwhen', $component, (object) [
+                'when' => self::datetime((int) $answer->timecreated),
+                'channel' => self::channel($answer->channel),
+            ]),
             'comment' => (string) ($answer->comment ?? ''),
         ];
     }

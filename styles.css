@@ -588,7 +588,16 @@
 }
 
 .local-oksigeniafamily .okf-jobrow .okf-line {
+    display: flex;
     flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+}
+
+.local-oksigeniafamily .okf-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
 }
 
 .local-oksigeniafamily .okf-bars {
@@ -1115,11 +1124,9 @@
 }
 
 .local-oksigeniafamily .okf-ask-label {
-    font-size: .8125rem;
+    font-size: .9375rem;
     font-weight: 700;
     color: var(--okf-muted);
-    text-transform: uppercase;
-    letter-spacing: .05em;
 }
 
 .local-oksigeniafamily .okf-ask-to a {
@@ -1158,7 +1165,7 @@
 }
 
 .local-oksigeniafamily .okf-ask-text:focus {
-    box-shadow: inset 3px 0 0 var(--okf-accent);
+    box-shadow: inset 0 0 0 2px var(--okf-accent);
 }
 
 .local-oksigeniafamily .okf-ask-title::placeholder,
@@ -1679,11 +1686,9 @@
 
 .local-oksigeniafamily .okf-need-group-title {
     margin: 0 0 .5rem;
-    color: var(--okf-muted);
-    font-size: .8rem;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    color: var(--okf-ink);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 .local-oksigeniafamily .okf-need-list {
@@ -1712,18 +1717,6 @@
     background: var(--okf-bg);
     color: var(--okf-ink);
     text-decoration: none;
-}
-
-/* A need that some families have: a band of the warning colour along its left side. */
-.local-oksigeniafamily .okf-need::before {
-    content: "";
-    position: absolute;
-    top: .8rem;
-    bottom: .8rem;
-    left: -1px;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: var(--okf-warn-text);
 }
 
 .local-oksigeniafamily .okf-need-icon {
@@ -1761,11 +1754,7 @@
     line-height: 1.35;
 }
 
-/* What is good to know, but is not missing: the band and the icon in the colour of the text. */
-.local-oksigeniafamily .okf-need-info::before {
-    background: var(--okf-muted);
-}
-
+/* What is good to know, but is not missing: the icon in the colour of the text. */
 .local-oksigeniafamily .okf-need-info .okf-need-icon {
     color: var(--okf-ink);
 }
@@ -1773,10 +1762,6 @@
 /* Nobody has it: the tile stays, quiet, so that it says that everything is in order. */
 .local-oksigeniafamily .okf-need.is-none {
     background: var(--okf-soft);
-}
-
-.local-oksigeniafamily .okf-need.is-none::before {
-    display: none;
 }
 
 .local-oksigeniafamily .okf-need.is-none .okf-need-icon,
@@ -1960,14 +1945,6 @@
     border-radius: 2rem;
     color: var(--okf-ink);
     text-decoration: none;
-}
-
-.local-oksigeniafamily .okf-pager-step[rel="prev"]::before {
-    content: "← ";
-}
-
-.local-oksigeniafamily .okf-pager-step[rel="next"]::after {
-    content: " →";
 }
 
 .local-oksigeniafamily .okf-pager-range {

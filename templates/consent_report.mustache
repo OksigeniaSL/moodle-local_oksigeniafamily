@@ -106,7 +106,7 @@
                     <ul class="okf-rep-people">
                         {{#people}}
                         <li>
-                            {{name}} · <span class="okf-chip {{chip}}">{{answer}}</span>
+                            {{name}} <span class="okf-chip {{chip}}">{{answer}}</span>
                             {{#detail}}<small>{{detail}}</small>{{/detail}}
                             {{#comment}}<small>«{{comment}}»</small>{{/comment}}
                         </li>
@@ -117,7 +117,7 @@
                     <details class="okf-rep-paper">
                         <summary title="{{#str}} consent:record, local_oksigeniafamily {{/str}}">
                             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M14 3v5h5"/><path d="M8 12h6M8 16h3"/><path d="m19.5 13.5 2 2-5 5H14.5v-2z"/></svg>
-                            <span class="okf-rep-paper-t">{{#str}} consent:paper, local_oksigeniafamily {{/str}}<span class="visually-hidden sr-only"> · {{student}}</span></span>
+                            <span class="okf-rep-paper-t">{{#str}} consent:paper, local_oksigeniafamily {{/str}}<span class="visually-hidden sr-only">, {{student}}</span></span>
                         </summary>
                         {{#hasadults}}
                         <form class="okf-rep-paperform" method="post" action="{{action}}" data-okf-once>
@@ -173,7 +173,7 @@
                 {{/canaddnew}}
                 <p class="okf-downloads">
                     <a href="{{csvurl}}">{{#str}} consent:download:csv, local_oksigeniafamily {{/str}}</a>
-                    · <a href="{{pdfurl}}">{{#str}} consent:download:pdf, local_oksigeniafamily {{/str}}</a>
+                    <a href="{{pdfurl}}">{{#str}} consent:download:pdf, local_oksigeniafamily {{/str}}</a>
                 </p>
                 {{#cancancel}}<p><a class="okf-danger-link" href="{{cancelurl}}">{{#str}} consent:cancel, local_oksigeniafamily {{/str}}</a></p>{{/cancancel}}
             </section>

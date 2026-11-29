@@ -81,7 +81,7 @@ if ($do !== '' && !$closed) {
 
 $present = array_filter($adults, fn($one) => $one->status === api::ACTIVE || $closed);
 $names = array_map(fn($one) => families::adult_name($one), $present);
-$title = $names ? implode(' · ', $names) : get_string('family:noadults', $component);
+$title = $names ? implode(', ', $names) : get_string('family:noadults', $component);
 page::dress($title);
 $PAGE->navbar->add($title);
 

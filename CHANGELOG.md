@@ -5,6 +5,15 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Changed (0.3.45-dev)
+
+- Plainer text on its pages: the labels «To» and the titles of the groups of what the families are missing are sentence
+  case, without capitals and without spacing out their letters; the data of a line go with commas, full stops or
+  brackets instead of middle dots («18 yes, 1 no, 6 not answered», «Ana Ruiz (3.º B)», «Closed on 2 January 2027»); the
+  pager says «Previous» and «Next» without arrows; the tiles of what the families are missing lose the band of colour
+  on their left side (their icon in the warning colour and the quiet look of those that nobody has still tell them
+  apart); and the writing box marks its focus with a ring all round, not a stripe on one side.
+
 ### Changed (0.3.44-dev)
 
 - Its mails go in the common look of the organization, by the way of Oksigenia Marandu 0.70 or later when it is there:

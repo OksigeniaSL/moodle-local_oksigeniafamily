@@ -120,7 +120,7 @@ if ($id) {
         $until = get_string('consent:until', $component, page::date((int) $request->deadline));
         $go = new moodle_url('/local/oksigeniafamily/consent.php', ['id' => $request->id]);
         $inside = html_writer::tag('h3', format_string($request->title))
-            . html_writer::tag('p', $who . ' · ' . $until)
+            . html_writer::tag('p', html_writer::tag('strong', $who) . html_writer::empty_tag('br') . $until)
             . html_writer::link($go, get_string('consent:mail:button', $component), ['class' => 'btn btn-primary']);
         $list .= html_writer::tag('section', $inside, ['class' => 'okf-card mb-3']);
     }

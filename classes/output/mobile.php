@@ -149,7 +149,7 @@ class mobile {
             $items[] = [
                 'id' => (int) $request->id,
                 'title' => format_string($request->title, true, ['context' => \context_system::instance()]),
-                'detail' => consent_notices::names($names) . ' · '
+                'detail' => consent_notices::names($names) . '. '
                     . get_string('consent:until', self::COMPONENT, page::date((int) $request->deadline)),
             ];
         }

@@ -154,7 +154,7 @@ class families {
             $family->kids = array_values(array_map(function ($child) use ($people) {
                 $name = self::child_name($child, $people['users']);
                 $group = trim((string) ($child->groupname ?? ''));
-                return $group === '' ? $name : $name . ' · ' . $group;
+                return $group === '' ? $name : $name . ' (' . $group . ')';
             }, $children));
             $list[] = $family;
         }

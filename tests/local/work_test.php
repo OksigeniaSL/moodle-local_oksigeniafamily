@@ -62,7 +62,7 @@ final class work_test extends \advanced_testcase {
 
         $doors = work::for_user((int) $manager->id, time());
         $this->assertSame(['local_oksigeniafamily', 'local_oksigeniafamily-consents'], array_column($doors, 'key'));
-        $this->assertSame('2 families · 1 student · 1 adult with an account', $doors[0]['status']);
+        $this->assertSame('2 families, 1 student, 1 adult with an account', $doors[0]['status']);
         $this->assertSame('None open', $doors[1]['status']);
         $this->assertSame([], $doors[1]['alerts']);
     }
@@ -105,7 +105,7 @@ final class work_test extends \advanced_testcase {
         $door = $doors[0];
         $this->assertSame('local_oksigeniafamily-consents', $door['key']);
         $this->assertStringContainsString('contextid=' . $context->id, $door['url']);
-        $this->assertSame('2 open · 3 students without an answer', $door['status']);
+        $this->assertSame('2 open, 3 students without an answer', $door['status']);
         $this->assertCount(1, $door['alerts']);
         $this->assertSame('«Salida al Teide»: 2 students without an answer; it closes today.', $door['alerts'][0]['text']);
         $this->assertSame('today', $door['alerts'][0]['level']);
@@ -118,7 +118,7 @@ final class work_test extends \advanced_testcase {
         consent::answer($today, (int) $leo->id, 0, consent::YES, 'school', ['name' => 'Su madre']);
         $door = work::for_user((int) $teacher->id, $now)[0];
         $this->assertSame([], $door['alerts']);
-        $this->assertSame('2 open · 1 student without an answer', $door['status']);
+        $this->assertSame('2 open, 1 student without an answer', $door['status']);
 
         // A cancelled or closed request is not open: no door.
         consent::cancel($today);
@@ -179,6 +179,6 @@ final class work_test extends \advanced_testcase {
         api::create_family();
         $this->assertSame($first, work::for_user((int) $manager->id));
         \cache::make('local_oksigeniafamily', 'work')->purge();
-        $this->assertSame('1 family · 0 students · 0 adults with an account', work::for_user((int) $manager->id)[0]['status']);
+        $this->assertSame('1 family, 0 students, 0 adults with an account', work::for_user((int) $manager->id)[0]['status']);
     }
 }
