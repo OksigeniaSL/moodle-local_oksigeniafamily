@@ -22,6 +22,8 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_oksigeniafamily\local\notes;
+use local_oksigeniafamily\local\proposals;
 
 /**
  * Privacy provider for local_oksigeniafamily.
@@ -122,6 +124,30 @@ class provider implements
             'email' => 'privacy:metadata:extern:email',
             'timeseen' => 'privacy:metadata:extern:timeseen',
         ], 'privacy:metadata:extern');
+        $collection->add_database_table(proposals::TABLE, [
+            'userid' => 'privacy:metadata:proposal:userid',
+            'body' => 'privacy:metadata:proposal:body',
+            'pageurl' => 'privacy:metadata:proposal:pageurl',
+            'doneby' => 'privacy:metadata:proposal:doneby',
+            'browser' => 'privacy:metadata:proposal:browser',
+            'anchors' => 'privacy:metadata:proposal:anchors',
+            'timecreated' => 'privacy:metadata:proposal:timecreated',
+        ], 'privacy:metadata:proposal');
+        $collection->add_database_table(notes::TABLE, [
+            'userid' => 'privacy:metadata:note:userid',
+            'body' => 'privacy:metadata:note:body',
+            'questions' => 'privacy:metadata:note:questions',
+        ], 'privacy:metadata:note');
+        $collection->add_database_table(notes::HELP, [
+            'userid' => 'privacy:metadata:help:userid',
+            'body' => 'privacy:metadata:help:body',
+        ], 'privacy:metadata:help');
+        $collection->add_external_location_link('proposalreceiver', [
+            'body' => 'privacy:metadata:proposalreceiver:body',
+            'pageurl' => 'privacy:metadata:proposalreceiver:pageurl',
+            'browser' => 'privacy:metadata:proposalreceiver:browser',
+            'image' => 'privacy:metadata:proposalreceiver:image',
+        ], 'privacy:metadata:proposalreceiver');
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
 
         return $collection;
@@ -149,6 +175,7 @@ class provider implements
             || $DB->record_exists('local_oksigeniafamily_import', ['userid' => $userid])
             || self::photo_keys($userid)
             || self::standing_select($userid)[0] !== ''
+            || self::has_suggestions($userid)
         ) {
             $contextlist->add_system_context();
         }
@@ -202,6 +229,12 @@ class provider implements
                   JOIN {local_oksigeniafamily_adult} a ON a.id = s.adultid
                  WHERE a.userid IS NOT NULL';
         $userlist->add_from_sql('userid', $sql, []);
+
+        // «Suggestions»: what they proposed or closed, and the notes and helps they pinned.
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {' . proposals::TABLE . '}', []);
+        $userlist->add_from_sql('doneby', 'SELECT doneby FROM {' . proposals::TABLE . '} WHERE doneby > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {' . notes::TABLE . '} WHERE userid > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {' . notes::HELP . '} WHERE userid > 0', []);
     }
 
     /**
@@ -290,6 +323,18 @@ class provider implements
             'id',
             'id, childkey, topic, answer, adultid, channel, timecreated'
         ));
+        $data->proposals = array_values(array_map(fn($one) => [
+            'screen' => (string) $one->screen,
+            'url' => (string) $one->pageurl,
+            'text' => $one->body,
+            'status' => $one->status,
+            'time' => \core_privacy\local\request\transform::datetime($one->timecreated),
+        ], $DB->get_records(proposals::TABLE, ['userid' => $userid], 'id')));
+        $data->notes = array_values(array_map(fn($one) => [
+            'piece' => (string) $one->label,
+            'text' => $one->body,
+            'time' => \core_privacy\local\request\transform::datetime($one->timecreated),
+        ], $DB->get_records(notes::TABLE, ['userid' => $userid], 'id')));
         $writer = writer::with_context($context);
         $writer->export_data([get_string('pluginname', 'local_oksigeniafamily')], $data);
         foreach (self::photo_keys($userid) as $key) {
@@ -322,6 +367,10 @@ class provider implements
         }
         get_file_storage()->delete_area_files($context->id, 'local_oksigeniafamily', \local_oksigeniafamily\local\photos::AREA);
         get_file_storage()->delete_area_files($context->id, 'local_oksigeniafamily', \local_oksigeniafamily\local\import\job::AREA);
+        get_file_storage()->delete_area_files($context->id, 'local_oksigeniafamily', proposals::AREA);
+        $DB->delete_records(proposals::TABLE);
+        $DB->delete_records(notes::TABLE);
+        $DB->delete_records(notes::HELP);
     }
 
     /**
@@ -359,6 +408,28 @@ class provider implements
      */
     private static function delete_user(int $userid): void {
         global $DB;
+
+        // Their suggestions go, with their pictures; those they closed stay, without who closed them.
+        foreach ($DB->get_fieldset_select(proposals::TABLE, 'id', 'userid = ?', [$userid]) as $proposalid) {
+            get_file_storage()->delete_area_files(
+                \context_system::instance()->id,
+                'local_oksigeniafamily',
+                proposals::AREA,
+                (int) $proposalid
+            );
+        }
+        $DB->delete_records(proposals::TABLE, ['userid' => $userid]);
+        $DB->set_field(proposals::TABLE, 'doneby', null, ['doneby' => $userid]);
+        // The notes they pinned or answered stay for the centre, without who; their questions leave the notes.
+        $DB->set_field(notes::TABLE, 'userid', null, ['userid' => $userid]);
+        $DB->set_field(notes::HELP, 'userid', null, ['userid' => $userid]);
+        foreach ($DB->get_records_select(notes::TABLE, 'questions IS NOT NULL') as $note) {
+            $questions = (array) json_decode((string) $note->questions, true);
+            $kept = array_values(array_filter($questions, fn($q) => (int) ($q['userid'] ?? 0) !== $userid));
+            if (count($kept) !== count($questions)) {
+                $DB->set_field(notes::TABLE, 'questions', json_encode($kept, JSON_UNESCAPED_UNICODE), ['id' => $note->id]);
+            }
+        }
 
         // The photos and the standing consents about the person as a student, and what they answered as an adult; what
         // they only wrote down for the school stays, without who wrote it.
@@ -440,5 +511,20 @@ class provider implements
         }
 
         return $DB->record_exists_select('local_oksigeniafamily_standing', $select, $params) ? [$select, $params] : ['', []];
+    }
+
+    /**
+     * Whether a person has something in «Suggestions»: what they proposed or closed, or a note or help they pinned.
+     *
+     * @param int $userid The user.
+     * @return bool
+     */
+    private static function has_suggestions(int $userid): bool {
+        global $DB;
+
+        return $DB->record_exists_select(proposals::TABLE, 'userid = ? OR doneby = ?', [$userid, $userid])
+            || $DB->record_exists(notes::TABLE, ['userid' => $userid])
+            || $DB->record_exists(notes::HELP, ['userid' => $userid])
+            || $DB->record_exists_select(notes::TABLE, $DB->sql_like('questions', '?'), ['%"userid":' . $userid . '%']);
     }
 }

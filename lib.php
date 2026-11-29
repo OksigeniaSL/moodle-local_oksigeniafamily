@@ -113,6 +113,9 @@ function local_oksigeniafamily_extend_navigation_course(navigation_node $navigat
 function local_oksigeniafamily_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     global $DB, $USER;
 
+    if ($filearea === \local_oksigeniafamily\local\proposals::AREA) {
+        return local_oksigeniafamily_proposal_pluginfile($context, $filearea, $args, $forcedownload, $options);
+    }
     if ($context->contextlevel != CONTEXT_SYSTEM || $filearea !== 'consent' || count($args) < 2) {
         return false;
     }
@@ -230,4 +233,55 @@ function local_oksigeniafamily_myprofile_navigation(\core_user\output\myprofile\
  */
 function local_oksigeniafamily_oksigenia_work(int $userid): array {
     return \local_oksigeniafamily\local\work::for_user($userid);
+}
+
+/**
+ * Serves the picture of a suggestion (the kit «Suggestions»), only to whoever reads the suggestions.
+ *
+ * @param context $context The context of the file (the system).
+ * @param string $filearea The area of the pictures of the suggestions.
+ * @param array $args The suggestion, then the path and the name.
+ * @param bool $forcedownload Whether to force the download.
+ * @param array $options More options.
+ * @return bool False if it cannot be sent.
+ */
+function local_oksigeniafamily_proposal_pluginfile(
+    $context,
+    string $filearea,
+    array $args,
+    bool $forcedownload,
+    array $options
+): bool {
+    global $USER;
+    if ($context->contextlevel != CONTEXT_SYSTEM || $filearea !== \local_oksigeniafamily\local\proposals::AREA) {
+        return false;
+    }
+    require_login();
+    if (!\local_oksigeniafamily\local\proposals::can_read_id((int)$USER->id, (int)$args[0])) {
+        return false;
+    }
+    $itemid = (int)array_shift($args);
+    $file = get_file_storage()->get_file($context->id, 'local_oksigeniafamily', $filearea, $itemid, '/', array_pop($args));
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, 0, 0, $forcedownload, ['cacheability' => 'private'] + $options);
+
+    return true;
+}
+
+/**
+ * The help of each named piece of this plugin's pages, for «I don't understand something» (the common kit): what a
+ * person who rounds that piece reads first, before asking.
+ *
+ * @return array The name of the piece (its data-oks-anchor) => its help (cadena, a string of this plugin).
+ */
+function local_oksigeniafamily_oks_ayudas(): array {
+    return [
+        'families.needs' => ['cadena' => 'help:families:needs'],
+        'families.filter' => ['cadena' => 'help:families:filter'],
+        'consent.answers' => ['cadena' => 'help:consent:answers'],
+        'consent.paper' => ['cadena' => 'help:consent:paper'],
+        'consent.downloads' => ['cadena' => 'help:consent:downloads'],
+    ];
 }

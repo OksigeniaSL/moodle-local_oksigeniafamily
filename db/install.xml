@@ -279,5 +279,96 @@
         <INDEX NAME="timeseen" UNIQUE="false" FIELDS="timeseen"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_oksigeniafamily_proposal" COMMENT="Proposals of improvement of a tool, with a picture of the screen: who, where and what they would change">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Who proposes it"/>
+        <FIELD NAME="component" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="The tool where it was proposed"/>
+        <FIELD NAME="toolrelease" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="The version of the tool then"/>
+        <FIELD NAME="screen" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The screen, as the tool names it"/>
+        <FIELD NAME="pageurl" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The address of the page"/>
+        <FIELD NAME="body" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="What the person would change"/>
+        <FIELD NAME="summary" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="The proposal in a line, by the text generation of the site"/>
+        <FIELD NAME="tool" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The tool it seems to be about, by the text generation of the site"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="new" SEQUENCE="false" COMMENT="new or done"/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What was done, when it is done"/>
+        <FIELD NAME="doneby" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timedone" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timenotified" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When whoever receives the proposals was told"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="idea" SEQUENCE="false" COMMENT="idea, or issue: something does not work"/>
+        <FIELD NAME="browser" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="The browser, its system, the size of its window and its colours, as the page said them"/>
+        <FIELD NAME="outcome" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="done or no, once it is closed"/>
+        <FIELD NAME="outcomerelease" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="The version it is done in"/>
+        <FIELD NAME="timetold" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When whoever proposed it was told how it ended"/>
+        <FIELD NAME="timedigest" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When an idea went in the summary of the day"/>
+        <FIELD NAME="remotestate" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Passed to Oksigenia: sending, received, refused or failed"/>
+        <FIELD NAME="remoteid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Its id at the receiver of Oksigenia"/>
+        <FIELD NAME="remotekey" TYPE="char" LENGTH="128" NOTNULL="false" SEQUENCE="false" COMMENT="The key to ask the receiver of Oksigenia how it goes"/>
+        <FIELD NAME="remoteby" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Who passed it to Oksigenia"/>
+        <FIELD NAME="timeremote" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When it was passed to Oksigenia"/>
+        <FIELD NAME="timeasked" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When the receiver of Oksigenia was last asked how it goes"/>
+        <FIELD NAME="marks" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How many marks the picture carries"/>
+        <FIELD NAME="anchors" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What each mark rounds on the page, in JSON: name, text, css and tag"/>
+        <FIELD NAME="piece" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="A doubt: the key of the piece it is about"/>
+        <FIELD NAME="noteid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="A doubt answered: the note with its answer"/>
+        <FIELD NAME="scope" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The part of the site of its page, as the tool says it (a centre, say); null for the whole site"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status-timecreated" UNIQUE="false" FIELDS="status, timecreated"/>
+        <INDEX NAME="remotestate" UNIQUE="false" FIELDS="remotestate"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_oksigeniafamily_note" COMMENT="Notes pinned on a piece of a screen: of the centre, or the answer to doubts">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="component" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="The tool"/>
+        <FIELD NAME="piece" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="The common name of the piece, or text: and its words"/>
+        <FIELD NAME="label" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The words of the piece"/>
+        <FIELD NAME="pagepath" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="The page it was pinned on"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="centre or answer"/>
+        <FIELD NAME="body" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="questions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="An answer: the doubts it answers, in JSON (text, userid)"/>
+        <FIELD NAME="public" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="For everyone, or only for whoever asked"/>
+        <FIELD NAME="adopted" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="An answer that became the help of its piece"/>
+        <FIELD NAME="prevhelp" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The help the piece had before, to undo it"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Who pinned or answered it"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timeseen" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Last time its page found its piece"/>
+        <FIELD NAME="timemissed" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Last time its page did not"/>
+        <FIELD NAME="scope" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The part of the site where it is seen; null for the whole site"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="component" UNIQUE="false" FIELDS="component"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_oksigeniafamily_help" COMMENT="The help of a piece made from an answer, and how often the help of a piece made it clear">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="component" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="The tool"/>
+        <FIELD NAME="piece" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="The key of the piece"/>
+        <FIELD NAME="body" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Its help, when an answer became it"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Who made it its help"/>
+        <FIELD NAME="helped" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Times it made it clear"/>
+        <FIELD NAME="missed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Times it did not"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="scope" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The part of the site where it is the help; null for the whole site"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="component" UNIQUE="false" FIELDS="component"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

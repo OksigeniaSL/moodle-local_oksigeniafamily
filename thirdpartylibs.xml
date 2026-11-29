@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>proposal/html2canvas.min.js</location>
+    <name>html2canvas</name>
+    <description>Draws in the browser a picture of what a person sees of a page, for «Suggestions»</description>
+    <version>1.4.1</version>
+    <license>MIT</license>
+    <repository>https://github.com/niklasvh/html2canvas</repository>
+    <copyrights>
+      <copyright>2012 Niklas von Hertzen</copyright>
+    </copyrights>
+  </library>
+</libraries>

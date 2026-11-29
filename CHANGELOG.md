@@ -5,6 +5,18 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Added (0.3.46-dev)
+
+- «Suggestions» of its own, the common kit's copy, on the staff's pages: an idea or something that does not work, with a
+  picture of the screen marked on top; the answer goes back to whoever proposed it, and what is about the tool and not
+  about the site can be passed to Oksigenia. It works with or without Oksigenia Marandu, which it needed before. Its
+  tables, permissions (`propose`, `proposals`), service, hourly task and two notices come with it, and the privacy
+  provider covers them.
+- «I don't understand something»: the main pieces of the families and of a consent have a name (`families.needs`,
+  `families.search`, `families.filter`, `consent.answers`, `consent.paper`, `consent.downloads`), and whoever rounds one
+  reads its help first (`local_oksigeniafamily_oks_ayudas()`); if it does not make it clear, they ask whoever looks after
+  the tool in their centre.
+
 ### Changed (0.3.45-dev)
 
 - Plainer text on its pages: the labels «To» and the titles of the groups of what the families are missing are sentence

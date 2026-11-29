@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Third-party libraries, as thirdpartylibs.xml lists them"
+paths = [
+  '''proposal/html2canvas\.min\.js''',
+]

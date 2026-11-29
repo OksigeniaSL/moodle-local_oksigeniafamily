@@ -125,20 +125,15 @@ class page {
     }
 
     /**
-     * «Propose an improvement» of Oksigenia Marandu for one of the staff's screens, with what it needs loaded on the
-     * page: called before the page's header. Empty on a site without Marandu (or with one before 0.61.1) and for an
-     * account that may not propose.
+     * «Suggestions» for one of the staff's screens, with what it needs loaded on the page: called before the page's
+     * header. It is the common kit's own copy (proposals), so it works with or without Oksigenia Marandu on the site.
+     * Empty for an account that may not propose.
      *
      * @param string $screen The screen, as this plugin names it.
      * @return string Its HTML.
      */
     public static function proposal(string $screen): string {
-        $marandu = '\\local_oksigeniamarandu\\api';
-        if (!class_exists($marandu) || !method_exists($marandu, 'proposal_button')) {
-            return '';
-        }
-
-        return (string) $marandu::proposal_button('local_oksigeniafamily', $screen, 'okf-propose');
+        return proposals::button('local_oksigeniafamily', $screen, 'okf-propose');
     }
 
     /**

@@ -187,5 +187,42 @@ function xmldb_local_oksigeniafamily_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026112305, 'local', 'oksigeniafamily');
     }
 
+    if ($oldversion < 2026112901) {
+        // «Suggestions» and «I don't understand something», from Oksigenia's common kit: their tables.
+        if (!$dbman->table_exists('local_oksigeniafamily_proposal')) {
+            $dbman->install_one_table_from_xmldb_file(__DIR__ . '/install.xml', 'local_oksigeniafamily_proposal');
+        }
+        $table = new xmldb_table('local_oksigeniafamily_proposal');
+        // Since Marandu 0.76.0, what each mark rounds; since 0.77.0, the piece of a doubt and its answer.
+        $fields = [
+            new xmldb_field('anchors', XMLDB_TYPE_TEXT, null, null, null, null, null, 'marks'),
+            new xmldb_field('piece', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'anchors'),
+            new xmldb_field('noteid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'piece'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        foreach (['local_oksigeniafamily_note', 'local_oksigeniafamily_help'] as $name) {
+            if (!$dbman->table_exists($name)) {
+                $dbman->install_one_table_from_xmldb_file(__DIR__ . '/install.xml', $name);
+            }
+        }
+        // Since Marandu 0.80.0, the scope of each: a centre of a site that several share (README, «Ámbitos»).
+        $scopes = [
+            'local_oksigeniafamily_proposal' => 'noteid',
+            'local_oksigeniafamily_note' => 'timemissed',
+            'local_oksigeniafamily_help' => 'timemodified',
+        ];
+        foreach ($scopes as $name => $after) {
+            $field = new xmldb_field('scope', XMLDB_TYPE_CHAR, '100', null, null, null, null, $after);
+            if (!$dbman->field_exists(new xmldb_table($name), $field)) {
+                $dbman->add_field(new xmldb_table($name), $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026112901, 'local', 'oksigeniafamily');
+    }
+
     return true;
 }
