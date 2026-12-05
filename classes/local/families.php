@@ -155,7 +155,7 @@ class families {
 
     /**
      * The name an adult's own account goes by as theirs, when nobody gave them one: the account's alternate name, which
-     * the school may fill for its staff («Mavi»), or else its first name when it is not the one of the school's data
+     * the school may fill for its staff («Mavi»; api::alternate_name(), never a student's), or else its first name when it is not the one of the school's data
      * («Ruyman» for «Jesús Ruimán»). Never over a name given, and never from an account the app made for the adult, which
      * carries the school's name.
      *
@@ -165,7 +165,9 @@ class families {
      */
     public static function adopt_account_name(\stdClass $adult, \stdClass $user): bool {
         $given = trim((string) ($adult->usename ?? ''));
-        $first = trim((string) ($user->alternatename ?? '')) ?: trim((string) $user->firstname);
+        $alternate = !empty($user->id) && trim((string) ($user->alternatename ?? '')) !== ''
+            ? api::alternate_name((int) $user->id) : '';
+        $first = $alternate ?: trim((string) $user->firstname);
         if (
             $given !== '' || $first === '' || str_starts_with((string) $user->username, 'atyfamily-')
             || names::fold($first) === names::fold((string) $adult->firstname)

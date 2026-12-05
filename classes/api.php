@@ -654,7 +654,7 @@ class api {
     /**
      * The name an account's person goes by: the one they or whoever runs the families gave in their family records, or
      * else the account's alternate name, which the school may fill for its staff («Mavi», «Fran»); empty when there is
-     * neither. For a plugin that greets a person by their account, staff too: call_name_of_user() falls back to the
+     * neither. The alternate name only as alternate_name() trusts it. For a plugin that greets a person by their account, staff too: call_name_of_user() falls back to the
      * account's first name.
      *
      * @param int $userid The account.
@@ -676,7 +676,33 @@ class api {
             return trim((string) reset($names));
         }
 
-        return trim((string) $DB->get_field('user', 'alternatename', ['id' => $userid, 'deleted' => 0]));
+        return self::alternate_name($userid);
+    }
+
+    /**
+     * An account's alternate name as the name its person goes by, only for the school's staff: an account with a role of
+     * teacher, non-editing teacher, manager or course creator somewhere, which is no student of a family. Anybody else may
+     * have written anything in it on their profile: in the aula, students had «odio mates» or «rgagrrGA» (5-12-2026).
+     *
+     * @param int $userid The account.
+     * @return string Empty when there is none or it is not to be trusted.
+     */
+    public static function alternate_name(int $userid): string {
+        global $DB;
+
+        $name = trim((string) $DB->get_field('user', 'alternatename', ['id' => $userid, 'deleted' => 0]));
+        if ($name === '' || $DB->record_exists('local_oksigeniafamily_child', ['userid' => $userid, 'status' => self::ACTIVE])) {
+            return '';
+        }
+        $staff = $DB->record_exists_sql(
+            "SELECT 1
+               FROM {role_assignments} ra
+               JOIN {role} r ON r.id = ra.roleid
+              WHERE ra.userid = :userid AND r.archetype IN ('editingteacher', 'teacher', 'manager', 'coursecreator')",
+            ['userid' => $userid]
+        );
+
+        return $staff ? $name : '';
     }
 
     /**

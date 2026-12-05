@@ -5,6 +5,12 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Fixed (0.3.49-dev)
+
+- An account's alternate name is the name its person goes by only for the school's staff: an account with a role of
+  teacher, non-editing teacher, manager or course creator, and no student of a family (`api::alternate_name()`).
+  Students write anything in it on their profile, and 0.3.48 greeted them by it.
+
 ### Added (0.3.48-dev)
 
 - The name an adult goes by, and a shorter one: «Hola, Raquel», not «Hola, Raquel María»; «Mavi» for «María Isabel». The
