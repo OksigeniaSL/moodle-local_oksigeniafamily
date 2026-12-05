@@ -22,6 +22,11 @@ use local_oksigeniafamily\api;
  * The doors of Family in «Your work», the dashboard block of the Oksigenia plugins: the family records, for whoever runs
  * them, and the requests for consent, for whoever asks for them on the whole site or has some open in a course.
  *
+ * What waits for a person, with how many things it is (count, the block's contract 3) and straight to where it is sorted
+ * out: the families whose adult the school's data says something else about, and the requests that close today with
+ * students still without an answer. The rest the families are missing (an account, a code, a phone) is theirs to do,
+ * and the list of families says it.
+ *
  * It runs on every load of the dashboard, so what it finds is kept for a minute for each person.
  *
  * @package    local_oksigeniafamily
@@ -37,7 +42,8 @@ class work {
      *
      * @param int $userid The person.
      * @param int|null $now The time, for the tests; with it, nothing is kept.
-     * @return array As the block takes them: key, title, url, status, alerts (text, url, level, due), actions (label, url).
+     * @return array As the block takes them: key, title, url, status, alerts (text, url, level, due, count), actions (label,
+     *     url).
      */
     public static function for_user(int $userid, ?int $now = null): array {
         if ($userid <= 0 || isguestuser($userid)) {
@@ -83,7 +89,7 @@ class work {
     }
 
     /**
-     * The door of the family records: how many there are, and the codes and the import at hand.
+     * The door of the family records: how many there are, the families to look at, and the codes and the import at hand.
      *
      * @return array
      */
@@ -124,7 +130,7 @@ class work {
                 self::figure('work:status:children', $children),
                 self::figure('work:status:accounts', $accounts),
             ]),
-            'alerts' => [],
+            'alerts' => self::review(),
             'actions' => [
                 ['label' => get_string('nav:codes', self::COMPONENT),
                     'url' => (new \moodle_url('/local/oksigeniafamily/codes.php'))->out(false)],
@@ -132,6 +138,40 @@ class work {
                     'url' => (new \moodle_url('/local/oksigeniafamily/import.php'))->out(false)],
             ],
         ];
+    }
+
+    /**
+     * The families to look at: an adult the last round of the school's data could not settle by itself (no longer in their
+     * household, or linked to an account with another name), which a person decides. Straight to the family when it is one,
+     * and to the list showing only them when they are more.
+     *
+     * @return array Its alert, or none.
+     */
+    private static function review(): array {
+        global $DB;
+
+        if (!in_array('review', families::needs(), true)) {
+            return [];
+        }
+        [$sql, $params] = families::need_condition('review', time());
+        $ids = $DB->get_fieldset_sql(
+            "SELECT f.id FROM {local_oksigeniafamily_family} f WHERE f.status = :fstatus AND $sql ORDER BY f.id",
+            $params + ['fstatus' => api::ACTIVE]
+        );
+        $count = count($ids);
+        if (!$count) {
+            return [];
+        }
+        $url = $count === 1
+            ? new \moodle_url('/local/oksigeniafamily/family.php', ['id' => (int) reset($ids)])
+            : new \moodle_url('/local/oksigeniafamily/index.php', ['need' => 'review']);
+
+        return [[
+            'text' => self::figure('work:alert:review', $count),
+            'url' => $url->out(false),
+            'level' => 'today',
+            'count' => $count,
+        ]];
     }
 
     /**
@@ -188,6 +228,7 @@ class work {
                 'url' => (new \moodle_url('/local/oksigeniafamily/consent_report.php', ['id' => $request->id]))->out(false),
                 'level' => 'today',
                 'due' => (int) $request->deadline,
+                'count' => $count,
             ];
         }
 

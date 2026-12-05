@@ -18,9 +18,9 @@ namespace local_oksigeniafamily\local;
 
 /**
  * The mails of the plugin in the common look of the organization (its name, its colour and its logo, the pictures inside
- * the mail and a text version), by the way of Oksigenia Marandu when it is there (0.70 and later): to an address of
- * home, by the mail of the site; to the rest, by Mailjet if the site chose it. Without Marandu the plugin sends them as
- * it always did, so it works in any Moodle.
+ * the mail and a text version), by the way of Oksigenia Marandu when it is there (0.70 and later), which chooses the way
+ * out: the mail of the site, Mailjet, or from its 0.88.0 the relay of the organization. Without Marandu the plugin sends
+ * them as it always did, so it works in any Moodle.
  *
  * @package    local_oksigeniafamily
  * @copyright  2026 Oksigenia SL <dev@oksigenia.cc>
@@ -67,7 +67,9 @@ class commonmail {
             return null;
         }
 
-        return in_array($went, ['site', 'mailjet', 'queued'], true);
+        // The ways it went: by the mail of the site, by Mailjet, or by the relay of the organization (Marandu 0.88.0 and
+        // later, the only way out from then on), or queued for later.
+        return in_array($went, ['site', 'mailjet', 'relay', 'queued'], true);
     }
 
     /**

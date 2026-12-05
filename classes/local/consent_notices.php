@@ -313,8 +313,8 @@ class consent_notices {
         $to->suspended = 0;
         $to->deleted = 0;
 
-        // In the common look of the organization, by the way of Oksigenia Marandu, when it is there: an address out of
-        // the school goes by Mailjet if the site chose it.
+        // In the common look of the organization, by the way of Oksigenia Marandu, when it is there, which chooses the
+        // way out.
         $went = commonmail::send($to->email, self::greeted($texts['pieces'], $to->firstname), current_language());
 
         if ($went !== null) {

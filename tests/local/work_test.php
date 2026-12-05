@@ -63,8 +63,50 @@ final class work_test extends \advanced_testcase {
         $doors = work::for_user((int) $manager->id, time());
         $this->assertSame(['local_oksigeniafamily', 'local_oksigeniafamily-consents'], array_column($doors, 'key'));
         $this->assertSame('2 families, 1 student, 1 adult with an account', $doors[0]['status']);
+        $this->assertSame([], $doors[0]['alerts']);
         $this->assertSame('None open', $doors[1]['status']);
         $this->assertSame([], $doors[1]['alerts']);
+    }
+
+    /**
+     * The families whose adult the school's data says something else about wait for a person: one line, with how many
+     * families, straight to the family when it is one and to the list showing only them when they are more. A household
+     * closed meanwhile is not counted.
+     */
+    public function test_families_to_look_at(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $manager = $generator->create_user();
+        $managerrole = (int) $DB->get_field('role', 'id', ['shortname' => 'manager']);
+        assign_capability('local/oksigeniafamily:manage', CAP_ALLOW, $managerrole, \context_system::instance()->id, true);
+        $generator->role_assign($managerrole, $manager->id);
+        $first = api::create_family();
+        $gone = api::add_adult($first, ['firstname' => 'Ana', 'userid' => (int) $generator->create_user()->id]);
+        api::add_child($first, (int) $generator->create_user()->id);
+        $second = api::create_family();
+        $linked = api::add_adult($second, ['firstname' => 'Luis', 'userid' => (int) $generator->create_user()->id]);
+        api::add_child($second, (int) $generator->create_user()->id);
+        $closed = api::create_family();
+        $left = api::add_adult($closed, ['firstname' => 'Raúl', 'userid' => (int) $generator->create_user()->id]);
+        api::add_child($closed, (int) $generator->create_user()->id);
+        api::close_family($closed);
+
+        $this->assertSame([], work::for_user((int) $manager->id, time())[0]['alerts']);
+
+        families::set_review('gone', [$gone, $left]);
+        $alerts = work::for_user((int) $manager->id, time())[0]['alerts'];
+        $this->assertCount(1, $alerts);
+        $this->assertSame('One family to look at: the school\'s data says something else about an adult.', $alerts[0]['text']);
+        $this->assertSame(1, $alerts[0]['count']);
+        $this->assertSame('today', $alerts[0]['level']);
+        $this->assertStringContainsString('/local/oksigeniafamily/family.php?id=' . $first, $alerts[0]['url']);
+
+        families::set_review('account', [$linked]);
+        $alerts = work::for_user((int) $manager->id, time())[0]['alerts'];
+        $this->assertSame('2 families to look at: the school\'s data says something else about an adult.', $alerts[0]['text']);
+        $this->assertSame(2, $alerts[0]['count']);
+        $this->assertStringContainsString('/local/oksigeniafamily/index.php?need=review', $alerts[0]['url']);
     }
 
     /**
@@ -108,6 +150,7 @@ final class work_test extends \advanced_testcase {
         $this->assertSame('2 open, 3 students without an answer', $door['status']);
         $this->assertCount(1, $door['alerts']);
         $this->assertSame('«Salida al Teide»: 2 students without an answer; it closes today.', $door['alerts'][0]['text']);
+        $this->assertSame(2, $door['alerts'][0]['count']);
         $this->assertSame('today', $door['alerts'][0]['level']);
         $this->assertStringContainsString('id=' . $today, $door['alerts'][0]['url']);
 
@@ -115,6 +158,7 @@ final class work_test extends \advanced_testcase {
         consent::answer($today, (int) $ana->id, $adultid, consent::YES, 'email');
         $door = work::for_user((int) $teacher->id, $now)[0];
         $this->assertSame('«Salida al Teide»: one student without an answer; it closes today.', $door['alerts'][0]['text']);
+        $this->assertSame(1, $door['alerts'][0]['count']);
         consent::answer($today, (int) $leo->id, 0, consent::YES, 'school', ['name' => 'Su madre']);
         $door = work::for_user((int) $teacher->id, $now)[0];
         $this->assertSame([], $door['alerts']);

@@ -1058,8 +1058,10 @@
     white-space: nowrap;
 }
 
-.local-oksigeniafamily .okf-ask-chip:hover {
-    border-color: var(--okf-accent);
+@media (hover: hover) {
+    .local-oksigeniafamily .okf-ask-chip:hover {
+        border-color: var(--okf-accent);
+    }
 }
 
 .local-oksigeniafamily .okf-ask-chips input:checked + .okf-ask-chip {
@@ -1401,10 +1403,16 @@
     color: var(--okf-bad-text);
 }
 
-.local-oksigeniafamily .okf-rep-tab:hover,
 .local-oksigeniafamily .okf-rep-tab:focus-visible {
     color: var(--okf-ink);
     border-color: var(--okf-accent);
+}
+
+@media (hover: hover) {
+    .local-oksigeniafamily .okf-rep-tab:hover {
+        color: var(--okf-ink);
+        border-color: var(--okf-accent);
+    }
 }
 
 .local-oksigeniafamily .okf-rep-tab[aria-current="page"] {
@@ -1559,8 +1567,10 @@
     display: none;
 }
 
-.local-oksigeniafamily .okf-rep-paper > summary:hover {
-    border-color: var(--okf-accent);
+@media (hover: hover) {
+    .local-oksigeniafamily .okf-rep-paper > summary:hover {
+        border-color: var(--okf-accent);
+    }
 }
 
 /* Open, it takes the whole width under the row, and its button becomes the title of the little sheet. */
@@ -1852,10 +1862,16 @@
     text-decoration: none;
 }
 
-.local-oksigeniafamily .okf-ficha-adults:hover,
 .local-oksigeniafamily .okf-ficha-adults:focus {
     color: var(--okf-accent-text);
     text-decoration: underline;
+}
+
+@media (hover: hover) {
+    .local-oksigeniafamily .okf-ficha-adults:hover {
+        color: var(--okf-accent-text);
+        text-decoration: underline;
+    }
 }
 
 .local-oksigeniafamily .okf-ficha-children {

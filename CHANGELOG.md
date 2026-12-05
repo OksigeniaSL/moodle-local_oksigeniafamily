@@ -5,6 +5,20 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Added (0.3.47-dev)
+
+- «Your work» says what waits for a person, with how many things it is: the families whose adult the school's data
+  says something else about (no longer in their household, or linked to an account with another name), straight to the
+  family when it is one and to the list showing only them when they are more; and each request that closes today, with
+  how many students are still without an answer.
+
+### Fixed (0.3.47-dev)
+
+- A mail that Oksigenia Marandu 0.88.0 or later sends by the relay of the organization is taken as sent: until now, the
+  codes sent by mail and the notices of the requests for consent counted it as not gone, though it had.
+- Four hover effects (the chips of a request, the tabs and the paper answers of its report, and the adults of a family's
+  card) only where there is a pointer, not after a touch.
+
 ### Added (0.3.46-dev)
 
 - «Suggestions» of its own, the common kit's copy, on the staff's pages: an idea or something that does not work, with a
