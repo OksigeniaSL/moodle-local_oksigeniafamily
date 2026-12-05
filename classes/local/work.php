@@ -23,8 +23,8 @@ use local_oksigeniafamily\api;
  * them, and the requests for consent, for whoever asks for them on the whole site or has some open in a course.
  *
  * What waits for a person, with how many things it is (count, the block's contract 3) and straight to where it is sorted
- * out: the families whose adult the school's data says something else about, and the requests that close today with
- * students still without an answer. The rest the families are missing (an account, a code, a phone) is theirs to do,
+ * out: the families whose adult the school's data says something else about, those with an adult whose mail does not
+ * reach them, and the requests that close today with students still without an answer. The rest the families are missing (an account, a code, a phone) is theirs to do,
  * and the list of families says it.
  *
  * It runs on every load of the dashboard, so what it finds is kept for a minute for each person.
@@ -130,7 +130,7 @@ class work {
                 self::figure('work:status:children', $children),
                 self::figure('work:status:accounts', $accounts),
             ]),
-            'alerts' => self::review(),
+            'alerts' => array_merge(self::review(), self::mail()),
             'actions' => [
                 ['label' => get_string('nav:codes', self::COMPONENT),
                     'url' => (new \moodle_url('/local/oksigeniafamily/codes.php'))->out(false)],
@@ -168,6 +168,40 @@ class work {
 
         return [[
             'text' => self::figure('work:alert:review', $count),
+            'url' => $url->out(false),
+            'level' => 'today',
+            'count' => $count,
+        ]];
+    }
+
+    /**
+     * The families with an adult whose mail does not reach them (an address that comes back, blocked or that marked the
+     * school as spam), for whoever runs the families to put it right: the page of the family says how. Straight to the
+     * family when it is one, and to the list showing only them when they are more.
+     *
+     * @return array Its alert, or none.
+     */
+    private static function mail(): array {
+        global $DB;
+
+        if (!in_array('mail', families::needs(), true)) {
+            return [];
+        }
+        [$sql, $params] = families::need_condition('mail', time());
+        $ids = $DB->get_fieldset_sql(
+            "SELECT f.id FROM {local_oksigeniafamily_family} f WHERE f.status = :fstatus AND $sql ORDER BY f.id",
+            $params + ['fstatus' => api::ACTIVE]
+        );
+        $count = count($ids);
+        if (!$count) {
+            return [];
+        }
+        $url = $count === 1
+            ? new \moodle_url('/local/oksigeniafamily/family.php', ['id' => (int) reset($ids)])
+            : new \moodle_url('/local/oksigeniafamily/index.php', ['need' => 'mail']);
+
+        return [[
+            'text' => self::figure('work:alert:mail', $count),
             'url' => $url->out(false),
             'level' => 'today',
             'count' => $count,

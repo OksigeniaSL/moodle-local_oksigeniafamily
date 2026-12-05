@@ -247,5 +247,23 @@ function xmldb_local_oksigeniafamily_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120502, 'local', 'oksigeniafamily');
     }
 
+    if ($oldversion < 2026120505) {
+        // An adult whose mail comes back: the address, what happened, what the other side said and when, as Oksigenia
+        // Marandu heard it. The hourly round fills it from what Marandu already knows.
+        $table = new xmldb_table('local_oksigeniafamily_adult');
+        $fields = [
+            new xmldb_field('mailbad', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'quiet'),
+            new xmldb_field('mailbadevent', XMLDB_TYPE_CHAR, '10', null, null, null, null, 'mailbad'),
+            new xmldb_field('mailbadwhy', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'mailbadevent'),
+            new xmldb_field('mailbadtime', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'mailbadwhy'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120505, 'local', 'oksigeniafamily');
+    }
+
     return true;
 }

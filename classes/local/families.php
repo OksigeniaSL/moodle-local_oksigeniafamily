@@ -35,6 +35,7 @@ class families {
         'noaccount' => ['missing', 'person'],
         'code' => ['missing', 'code'],
         'phone' => ['missing', 'phone'],
+        'mail' => ['missing', 'mail'],
         'student' => ['know', 'student'],
         'image' => ['know', 'image'],
         'review' => ['know', 'review'],
@@ -458,16 +459,25 @@ class families {
     }
 
     /**
-     * The needs that apply on this site: the consents only when they are on.
+     * The needs that apply on this site: the consents only when they are on; the adults to look at and the mail that
+     * does not arrive only while there are some, as they are things to sort out and not a state of the families.
      *
      * @return string[]
      */
     public static function needs(): array {
+        global $DB;
+
         $review = (bool) array_merge(...array_values(self::review()));
+        $mail = $DB->record_exists_select(
+            'local_oksigeniafamily_adult',
+            'status = :active AND mailbad IS NOT NULL',
+            ['active' => api::ACTIVE]
+        );
 
         return array_values(array_filter(
             array_keys(self::NEEDS),
             fn($need) => ($need !== 'pending' || consent::enabled()) && ($need !== 'review' || $review)
+                && ($need !== 'mail' || $mail)
         ));
     }
 
@@ -481,6 +491,7 @@ class families {
      * - code: a student with a letter's code in use (active, not expired) that nobody has used, and no code of theirs
      *   used (a letter's, their own page's or an invitation). The code a student's own page shows is not a letter given.
      * - phone: no active adult with a phone confirmed (phoneverified). The card says «Sin teléfono» when there is none.
+     * - mail: an active adult whose mail does not reach them, as Oksigenia Marandu heard it (see mailbad).
      * - student: a student only with the school's key, without an account.
      * - image: a student whose image may not be shown (see image_keys()).
      * - review: an active adult the last round of the school's data left for a person to look at (see review()).
@@ -531,6 +542,12 @@ class families {
                       FROM {local_oksigeniafamily_adult} pa
                      WHERE pa.familyid = f.id AND pa.status = :paactive AND pa.phoneverified = 1
                 )", ['paactive' => $active]];
+            case 'mail':
+                return ["EXISTS (
+                    SELECT 1
+                      FROM {local_oksigeniafamily_adult} ma
+                     WHERE ma.familyid = f.id AND ma.status = :maactive AND ma.mailbad IS NOT NULL
+                )", ['maactive' => $active]];
             case 'student':
                 return ["EXISTS (
                     SELECT 1
@@ -750,6 +767,19 @@ class families {
             if (isset($has['phone'][$id])) {
                 $phones = array_filter($people['adults'][$id] ?? [], $reachable);
                 $add('phone', 'warn', get_string($phones ? 'flag:phone' : 'flag:nophone', $component));
+            }
+            if (isset($has['mail'][$id])) {
+                $who = array_filter(
+                    $people['adults'][$id] ?? [],
+                    fn($adult) => $adult->status === api::ACTIVE && !empty($adult->mailbad)
+                );
+                if ($who) {
+                    $add('mail', 'warn', get_string(
+                        'flag:mail',
+                        $component,
+                        implode(', ', array_map(fn($adult) => self::adult_name($adult), $who))
+                    ));
+                }
             }
             if (isset($has['student'][$id])) {
                 $who = array_filter($list, fn($child) => empty($child->userid));

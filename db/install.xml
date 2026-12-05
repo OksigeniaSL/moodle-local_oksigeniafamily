@@ -39,6 +39,10 @@
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="quiet" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Brought by the school's data and not yet welcomed nor joined: no plugin writes to them yet"/>
+        <FIELD NAME="mailbad" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The address of theirs that does not receive, in lower case, as Oksigenia Marandu heard it; none when mail reaches them"/>
+        <FIELD NAME="mailbadevent" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="What happened to it: bounce, blocked or spam"/>
+        <FIELD NAME="mailbadwhy" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="What the other side said"/>
+        <FIELD NAME="mailbadtime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When it was heard"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

@@ -65,4 +65,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // The adults whose mail does not reach them, as Oksigenia Marandu knows it, whichever plugin's mail it was.
+        'classname' => 'local_oksigeniafamily\task\mail_round',
+        'blocking' => 0,
+        'minute' => 'R',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

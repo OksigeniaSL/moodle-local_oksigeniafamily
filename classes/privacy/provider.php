@@ -59,6 +59,10 @@ class provider implements
             'sourcekey' => 'privacy:metadata:sourcekey',
             'userid' => 'privacy:metadata:adult:userid',
             'quiet' => 'privacy:metadata:adult:quiet',
+            'mailbad' => 'privacy:metadata:adult:mailbad',
+            'mailbadevent' => 'privacy:metadata:adult:mailbadevent',
+            'mailbadwhy' => 'privacy:metadata:adult:mailbadwhy',
+            'mailbadtime' => 'privacy:metadata:adult:mailbadtime',
             'timecreated' => 'privacy:metadata:timecreated',
         ], 'privacy:metadata:adult');
         $collection->add_database_table('local_oksigeniafamily_child', [
@@ -254,7 +258,7 @@ class provider implements
         }
         $userid = (int) $contextlist->get_user()->id;
         $fields = 'familyid, firstname, lastname, usename, shortname, email, phone, phoneverified, sourcekey, status, quiet, '
-            . 'timecreated';
+            . 'mailbad, mailbadevent, mailbadwhy, mailbadtime, timecreated';
         $data = (object) [
             'adult' => array_values($DB->get_records('local_oksigeniafamily_adult', ['userid' => $userid], '', 'id, ' . $fields)),
             'child' => array_values($DB->get_records(

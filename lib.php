@@ -244,6 +244,22 @@ function local_oksigeniafamily_oksigenia_work(int $userid): array {
 }
 
 /**
+ * What became of a mail of Family, or of one Oksigenia Marandu cannot place, as Marandu tells it: the adults with that
+ * address get the mark that their mail does not reach them, or lose it. The bounces of other plugins' mails come with the
+ * hourly round (task\mail_round).
+ *
+ * @param string $email Whom it went to.
+ * @param string $event bounce, blocked, spam or failed.
+ * @param string $why What the other side said.
+ * @param string $ref What the plugin called the mail.
+ * @param int $time When.
+ */
+function local_oksigeniafamily_marandu_mail_event(string $email, string $event, string $why, string $ref, int $time): void {
+    // Marandu decides whether the address no longer receives (a mail refused by the sender says nothing of it).
+    \local_oksigeniafamily\local\mailbad::heard($email);
+}
+
+/**
  * Serves the picture of a suggestion (the kit «Suggestions»), only to whoever reads the suggestions.
  *
  * @param context $context The context of the file (the system).

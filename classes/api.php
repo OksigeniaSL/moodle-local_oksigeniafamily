@@ -141,8 +141,8 @@ class api {
      *
      * @param int $childuserid The student's account.
      * @param int $leftsince 0 for a student still in the family; a time, to count one who left at or after it too.
-     * @return stdClass[] Adult records (id, familyid, firstname, lastname, usename, shortname, email, phone, userid), keyed by
-     *     id. What to call each one: call_name().
+     * @return stdClass[] Adult records (id, familyid, firstname, lastname, usename, shortname, email, phone, userid, mailbad),
+     *     keyed by id. What to call each one: call_name(). mailbad, their address that mail does not reach, or null.
      */
     public static function adults_of_child(int $childuserid, int $leftsince = 0): array {
         global $DB;
@@ -155,13 +155,68 @@ class api {
             $child = '(c.status = :cactive OR (c.status = :cleft AND c.timeleft >= :leftsince))';
             $params += ['cleft' => self::LEFT, 'leftsince' => $leftsince];
         }
-        $sql = "SELECT a.id, a.familyid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone, a.userid
+        $sql = "SELECT a.id, a.familyid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone, a.userid,
+                       a.mailbad
                   FROM {local_oksigeniafamily_child} c
                   JOIN {local_oksigeniafamily_family} f ON f.id = c.familyid AND f.status = :factive
                   JOIN {local_oksigeniafamily_adult} a ON a.familyid = f.id AND a.status = :aactive AND a.quiet = 0
                  WHERE c.userid = :userid AND $child";
 
         return $DB->get_records_sql($sql, $params);
+    }
+
+    /**
+     * The adults of a child known by their key in the school's data (cifra:123), to tell them something: for the youngest,
+     * who have no account (a nursery's day). As adults_of_child(), not those the school's data brought who have not joined
+     * nor been welcomed yet (quiet).
+     *
+     * @param string $sourcekey The child's key.
+     * @return stdClass[] Adult records (id, familyid, firstname, lastname, usename, shortname, email, phone, userid, mailbad),
+     *     keyed by id, in every open household the child is in. userid is their account (null without one), where a Moodle
+     *     message reaches the app; mailbad, their address that mail does not reach, or null.
+     */
+    public static function adults_of_child_key(string $sourcekey): array {
+        global $DB;
+
+        if (trim($sourcekey) === '') {
+            return [];
+        }
+        $sql = "SELECT DISTINCT a.id, a.familyid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone, a.userid,
+                       a.mailbad
+                  FROM {local_oksigeniafamily_child} c
+                  JOIN {local_oksigeniafamily_family} f ON f.id = c.familyid AND f.status = :factive
+                  JOIN {local_oksigeniafamily_adult} a ON a.familyid = f.id AND a.status = :aactive AND a.quiet = 0
+                 WHERE c.sourcekey = :sourcekey AND c.status = :cactive";
+
+        return $DB->get_records_sql($sql, [
+            'sourcekey' => $sourcekey, 'factive' => self::ACTIVE, 'aactive' => self::ACTIVE, 'cactive' => self::ACTIVE,
+        ]);
+    }
+
+    /**
+     * Whether an adult with an account is family of a child known by their key in the school's data: the check before
+     * showing anything of a child without an account. As is_guardian(), an adult not yet welcomed sees their children.
+     *
+     * @param int $adultuserid The adult's account.
+     * @param string $sourcekey The child's key.
+     * @return bool
+     */
+    public static function is_guardian_of_key(int $adultuserid, string $sourcekey): bool {
+        global $DB;
+
+        if ($adultuserid <= 0 || trim($sourcekey) === '') {
+            return false;
+        }
+
+        return $DB->record_exists_sql(
+            "SELECT 1
+               FROM {local_oksigeniafamily_child} c
+               JOIN {local_oksigeniafamily_family} f ON f.id = c.familyid AND f.status = :factive
+               JOIN {local_oksigeniafamily_adult} a ON a.familyid = f.id AND a.status = :aactive AND a.userid = :userid
+              WHERE c.sourcekey = :sourcekey AND c.status = :cactive",
+            ['sourcekey' => $sourcekey, 'userid' => $adultuserid, 'factive' => self::ACTIVE, 'aactive' => self::ACTIVE,
+                'cactive' => self::ACTIVE]
+        );
     }
 
     /**
@@ -279,8 +334,9 @@ class api {
      * @param bool $activeonly Only active households, children and adults; false brings the closed and the gone too.
      * @return stdClass[] Households keyed by family id, each with familyid, status, source, sourcekey, timeclosed, children
      *     (childid, userid, sourcekey, firstname, lastname, group, stage, birthdate, status, timeleft) and adults (adultid, userid,
-     *     firstname, lastname, usename, shortname, callname, email, phone, phoneverified, status, quiet), in the order they
-     *     were added.
+     *     firstname, lastname, usename, shortname, callname, email, phone, phoneverified, status, quiet, sourcekey, mailbad),
+     *     in the order they were added. sourcekey is the adult's own key in the school's data (eguahe:a12), or null; mailbad
+     *     says their mail does not reach them (see local\mailbad).
      */
     public static function households(bool $activeonly = true): array {
         $households = [];
@@ -402,7 +458,8 @@ class api {
         if ($withadults) {
             $adults = $DB->get_records_sql(
                 "SELECT a.id, a.familyid, a.userid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone,
-                        a.phoneverified, a.status, a.quiet, u.firstname AS ufirstname, u.lastname AS ulastname,
+                        a.phoneverified, a.status, a.quiet, a.sourcekey, a.mailbad, u.firstname AS ufirstname,
+                        u.lastname AS ulastname,
                         u.email AS uemail
                    FROM {local_oksigeniafamily_adult} a
               LEFT JOIN {user} u ON u.id = a.userid AND u.deleted = 0
@@ -427,6 +484,10 @@ class api {
                     'status' => $adult->status,
                     // Brought by the school's data, not yet joined nor welcomed: not to be written to yet.
                     'quiet' => (bool) $adult->quiet,
+                    // The adult in the school's data, to tell apart two adults who share an e-mail or a phone.
+                    'sourcekey' => $adult->sourcekey === null || $adult->sourcekey === '' ? null : (string) $adult->sourcekey,
+                    // Their mail comes back, their provider blocks it or they marked the school as spam: say it another way.
+                    'mailbad' => !empty($adult->mailbad),
                 ];
             }
         }
@@ -873,8 +934,16 @@ class api {
         if (count($changes) === 1) {
             return false;
         }
+        // The mark that their mail does not reach them was for the address they had: the new one is asked about at once.
+        $newemail = array_key_exists('email', $changes);
+        if ($newemail) {
+            $changes += ['mailbad' => null, 'mailbadevent' => null, 'mailbadwhy' => null, 'mailbadtime' => null];
+        }
         $changes['timemodified'] = time();
         $DB->update_record('local_oksigeniafamily_adult', (object) $changes);
+        if ($newemail) {
+            local\mailbad::check_adult($adultid);
+        }
 
         event\adult_updated::create([
             'objectid' => $adultid,

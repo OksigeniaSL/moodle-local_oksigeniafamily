@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_oksigeniafamily\api;
 use local_oksigeniafamily\local\families;
+use local_oksigeniafamily\local\mailbad;
 use local_oksigeniafamily\local\page;
 use local_oksigeniafamily\local\students;
 
@@ -152,6 +153,7 @@ foreach ($adults as $one) {
         'name' => $name,
         'phone' => $one->phone,
         'email' => $one->email,
+        'mailbad' => mailbad::line($one),
         'account' => $account ? $account->username : '',
         'accounturl' => $account ? (new moodle_url('/user/profile.php', ['id' => $account->id]))->out(false) : '',
         'editurl' => $closed ? '' : (new moodle_url('/local/oksigeniafamily/adult.php', ['id' => $one->id]))->out(false),

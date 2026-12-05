@@ -5,6 +5,23 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Added (0.3.50-dev)
+
+- An adult whose mail does not reach them (an address that comes back for good, that their provider blocks or that
+  marked the school as spam), as Oksigenia Marandu hears it, is marked on their record with what happened and since
+  when. The family page says it under their address, the list of families has «Mail that does not arrive» while
+  somebody has it, and «Your work» takes whoever runs the families there. The page says how it is put right: another
+  address in the school's data or, for a full mailbox or a mail marked as spam, the address taken as good again in
+  Marandu.
+  Marandu tells Family of its own mails (`local_oksigeniafamily_marandu_mail_event`), and an hourly task asks it about
+  every adult's address, so a bounce of any plugin's mail counts. The mark goes at once when the school's data brings
+  another address, and at the next round when Marandu no longer has the address as bad. Without Marandu, nothing.
+- `api::household()` and `households()` give each adult's own key in the school's data (`sourcekey`), to tell apart two
+  adults who share an e-mail or a phone, and `mailbad`; `api::adults_of_child()` gives `mailbad` too, so that nobody
+  writes by mail to an address that does not receive.
+- `api::adults_of_child_key()` and `api::is_guardian_of_key()`: the adults of a child known only by their key in the
+  school's data (a nursery's youngest, without an account), and the check before showing anything of them.
+
 ### Fixed (0.3.49-dev)
 
 - An account's alternate name is the name its person goes by only for the school's staff: an account with a role of

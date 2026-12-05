@@ -28,8 +28,8 @@
     * action, cancelurl, sesskey - For the question.
     * adults, hasadults - Each with name (the one they go by, and their surnames), legal (the full name of the school's
       data, when they go by another), sameurl, adultid and sesskey («It is the same person», for an account that does not
-      look like them), phone, email, account, accounturl, editurl, removeurl and review (why the
-      school's data leaves them for a person to look at, or '').
+      look like them), phone, email, mailbad (that their mail does not reach them, since when and why, or ''), account,
+      accounturl, editurl, removeurl and review (why the school's data leaves them for a person to look at, or '').
     * children, haschildren - Each with name, url, key, noaccount, codeline, letterurl, revokeurl and removeurl.
     * addadulturl, addchildurl - To add more, unless closed.
     * gone, hasgone - Who left, each with name and when.
@@ -39,7 +39,7 @@
         "nav": {"items": [{"url": "#", "label": "Families", "current": true}]},
         "backurl": "#", "closed": false, "closedsince": "", "source": "Imported", "familykey": "F-1001", "since": "2 November 2026",
         "question": null, "action": "#", "cancelurl": "#", "sesskey": "abc",
-        "adults": [{"name": "Marta Gil", "phone": "+14155550101", "email": "marta@example.com", "account": "", "accounturl": "", "editurl": "#", "removeurl": "#", "review": ""}],
+        "adults": [{"name": "Marta Gil", "phone": "+14155550101", "email": "marta@example.com", "mailbad": "The mail comes back: their mailbox is full (since 5 December 2026). Nothing is written to it until they make room and whoever runs the school's mail takes the address as good again; then the mark goes by itself.", "account": "", "accounturl": "", "editurl": "#", "removeurl": "#", "review": ""}],
         "hasadults": true,
         "children": [{"name": "Ana Ruiz", "url": "#", "key": "", "noaccount": false, "codeline": "Code in use until 2 January 2027. Uses: 1", "letterurl": "#", "revokeurl": "#", "removeurl": "#"}],
         "haschildren": true,
@@ -90,6 +90,7 @@
                         {{#legal}}<div class="okf-line">{{#str}} family:legal, local_oksigeniafamily, {{legal}} {{/str}}</div>{{/legal}}
                         {{#phone}}<div class="okf-line">{{phone}}</div>{{/phone}}
                         {{#email}}<div class="okf-line">{{email}}</div>{{/email}}
+                        {{#mailbad}}<div class="okf-mailbad">{{mailbad}}</div>{{/mailbad}}
                         {{#account}}<div class="okf-line">{{#str}} family:account, local_oksigeniafamily {{/str}} <a href="{{accounturl}}">{{account}}</a></div>{{/account}}
                         {{#review}}<div class="okf-review">{{review}}</div>{{/review}}
                         {{#sameurl}}

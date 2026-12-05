@@ -218,6 +218,17 @@
     font-weight: 600;
 }
 
+/* An adult whose mail does not reach them: a sentence, so a rounded box and not a pill. */
+.local-oksigeniafamily .okf-mailbad {
+    margin-top: .35rem;
+    padding: .3rem .6rem;
+    border-radius: .5rem;
+    background: var(--okf-warn-soft);
+    color: var(--okf-warn-text);
+    font-size: .8125rem;
+    font-weight: 600;
+}
+
 .local-oksigeniafamily .okf-note {
     margin-top: .75rem;
     color: var(--okf-muted);

@@ -844,4 +844,40 @@ final class api_test extends \advanced_testcase {
         api::close_family($familyid);
         $this->assertSame([], api::adults_of_child((int) $leo->id, $before));
     }
+
+    /**
+     * A child known only by their key (a nursery's youngest, without an account): their adults in every open household,
+     * not the quiet ones, and who may see them, the quiet ones too. Example data.
+     */
+    public function test_child_by_key(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+
+        $marta = $gen->create_user(['alternatename' => '']);
+        $luis = $gen->create_user(['alternatename' => '']);
+        $home = api::create_family();
+        $mother = api::add_adult($home, ['firstname' => 'Marta', 'lastname' => 'Gil', 'userid' => $marta->id]);
+        api::add_child($home, null, 'cifra:900');
+        $other = api::create_family();
+        $father = api::add_adult($other, ['firstname' => 'Luis', 'lastname' => 'Rey', 'userid' => $luis->id]);
+        $quiet = api::add_adult($other, ['firstname' => 'Eva', 'lastname' => 'Rey', 'quiet' => 1]);
+        api::add_child($other, null, 'cifra:900');
+        api::add_child(api::create_family(), null, 'cifra:901');
+
+        $adults = api::adults_of_child_key('cifra:900');
+        $this->assertEqualsCanonicalizing([$mother, $father], array_keys($adults));
+        $this->assertArrayNotHasKey($quiet, $adults);
+        $this->assertSame([], api::adults_of_child_key(''));
+        $this->assertSame([], api::adults_of_child_key('cifra:999'));
+
+        $this->assertTrue(api::is_guardian_of_key((int) $marta->id, 'cifra:900'));
+        $this->assertTrue(api::is_guardian_of_key((int) $luis->id, 'cifra:900'));
+        $this->assertFalse(api::is_guardian_of_key((int) $marta->id, 'cifra:901'));
+        $this->assertFalse(api::is_guardian_of_key((int) $marta->id, ''));
+
+        // A household that closes takes its adults with it.
+        api::close_family($other);
+        $this->assertSame([$mother], array_keys(api::adults_of_child_key('cifra:900')));
+        $this->assertFalse(api::is_guardian_of_key((int) $luis->id, 'cifra:900'));
+    }
 }
