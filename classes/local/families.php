@@ -46,6 +46,9 @@ class families {
     /** Why an adult is to be looked at, in the order the pages say it. */
     public const REVIEWS = ['gone', 'account'];
 
+    /** Where the adults someone said are the person of their account are kept, each by what they were confirmed with. */
+    private const SAME = 'cifrasame';
+
     /**
      * The adults to look at, by why: gone (the school's data no longer has them in their household, and they had joined,
      * so a person decides) and account (linked to an account with another first name that has the e-mail the school's
@@ -91,6 +94,133 @@ class families {
         }
 
         return '';
+    }
+
+    /**
+     * What a confirmation that an adult is the person of their account holds to: their key in the school's data, the
+     * account and the e-mail. If the e-mail or the account change, the confirmation no longer holds.
+     *
+     * @param string $key The adult's key in the school's data.
+     * @param int $userid The account.
+     * @param string $email The e-mail in the school's data.
+     * @return string
+     */
+    public static function same_signature(string $key, int $userid, string $email): string {
+        return sha1($key . '|' . $userid . '|' . \core_text::strtolower(trim($email)));
+    }
+
+    /**
+     * Whether someone said this adult of the school's data is the person of this account, with this e-mail.
+     *
+     * @param string $key The adult's key in the school's data.
+     * @param int $userid The account.
+     * @param string $email The e-mail in the school's data.
+     * @return bool
+     */
+    public static function confirmed_same(string $key, int $userid, string $email): bool {
+        return in_array(self::same_signature($key, $userid, $email), self::same_list(), true);
+    }
+
+    /**
+     * «It is the same person»: an adult the school's data linked to an account with another name is that account's
+     * person (a name of every day, not the one on the papers). It is kept, the adult is no longer to be looked at, now or
+     * in the rounds to come while the e-mail and the account stay, and the account's first name is the one they go by
+     * (adopt_account_name()).
+     *
+     * @param int $adultid The adult.
+     * @return bool Whether it was confirmed: an adult to look at for that reason, with an account.
+     */
+    public static function confirm_same(int $adultid): bool {
+        global $DB;
+
+        $review = self::review();
+        $adult = $DB->get_record('local_oksigeniafamily_adult', ['id' => $adultid, 'status' => api::ACTIVE]);
+        if (!$adult || empty($adult->userid) || !in_array($adultid, $review['account'], true)) {
+            return false;
+        }
+        $user = \core_user::get_user((int) $adult->userid);
+        if (!$user || !empty($user->deleted)) {
+            return false;
+        }
+        $key = (string) ($adult->sourcekey ?: 'adult:' . $adult->id);
+        $list = self::same_list();
+        $list[] = self::same_signature($key, (int) $user->id, (string) $adult->email);
+        set_config(self::SAME, json_encode(array_values(array_unique($list))), 'local_oksigeniafamily');
+        self::set_review('account', array_diff($review['account'], [$adultid]));
+        // The name of every day, the account's, is the one they are called by, unless they or the school gave one.
+        self::adopt_account_name($adult, $user);
+
+        return true;
+    }
+
+    /**
+     * The name an adult's own account goes by as theirs, when nobody gave them one: the account's alternate name, which
+     * the school may fill for its staff («Mavi»), or else its first name when it is not the one of the school's data
+     * («Ruyman» for «Jesús Ruimán»). Never over a name given, and never from an account the app made for the adult, which
+     * carries the school's name.
+     *
+     * @param \stdClass $adult The adult record.
+     * @param \stdClass $user Their account.
+     * @return bool Whether it was taken.
+     */
+    public static function adopt_account_name(\stdClass $adult, \stdClass $user): bool {
+        $given = trim((string) ($adult->usename ?? ''));
+        $first = trim((string) ($user->alternatename ?? '')) ?: trim((string) $user->firstname);
+        if (
+            $given !== '' || $first === '' || str_starts_with((string) $user->username, 'atyfamily-')
+            || names::fold($first) === names::fold((string) $adult->firstname)
+        ) {
+            return false;
+        }
+
+        return api::update_adult((int) $adult->id, ['usename' => \core_text::substr($first, 0, 100)]);
+    }
+
+    /**
+     * The adults of the school's data linked to their own account, without a name they go by: each takes the account's
+     * first name when it is not the school's (adopt_account_name()) and the account is theirs by its surnames
+     * (names::same_person()) or someone said so. After each round of the school's data.
+     *
+     * @return int How many took it.
+     */
+    public static function adopt_account_names(): int {
+        global $DB;
+
+        $rows = $DB->get_records_sql(
+            "SELECT a.id, a.firstname, a.lastname, a.usename, a.email, a.sourcekey, a.userid,
+                    u.username, u.firstname AS ufirstname, u.lastname AS ulastname, u.alternatename AS ualternatename
+               FROM {local_oksigeniafamily_adult} a
+               JOIN {user} u ON u.id = a.userid AND u.deleted = 0
+              WHERE a.status = :active AND a.sourcekey IS NOT NULL AND (a.usename IS NULL OR a.usename = '')",
+            ['active' => api::ACTIVE]
+        );
+        $taken = 0;
+        foreach ($rows as $row) {
+            $user = (object) ['id' => $row->userid, 'username' => $row->username, 'firstname' => $row->ufirstname,
+                'lastname' => $row->ulastname, 'alternatename' => $row->ualternatename];
+            $theirs = names::same_person(
+                (string) $row->firstname,
+                (string) $row->lastname,
+                (string) $row->ufirstname,
+                (string) $row->ulastname
+            ) || self::confirmed_same((string) $row->sourcekey, (int) $row->userid, (string) $row->email);
+            if ($theirs && self::adopt_account_name($row, $user)) {
+                $taken++;
+            }
+        }
+
+        return $taken;
+    }
+
+    /**
+     * The confirmations kept.
+     *
+     * @return string[]
+     */
+    private static function same_list(): array {
+        $kept = json_decode((string) get_config('local_oksigeniafamily', self::SAME), true);
+
+        return is_array($kept) ? array_values(array_filter($kept, 'is_string')) : [];
     }
 
     /**
@@ -187,13 +317,15 @@ class families {
         }
         $like = '%' . $DB->sql_like_escape($query) . '%';
         $adultname = $DB->sql_fullname('a.firstname', 'a.lastname');
+        $usename = $DB->sql_fullname('a.usename', 'a.lastname');
         $childname = $DB->sql_fullname('u.firstname', 'u.lastname');
         $match = [
             $DB->sql_like($adultname, ':adultname', false, false),
+            $DB->sql_like($usename, ':adultusename', false, false),
             $DB->sql_like('a.email', ':email', false, false),
             $DB->sql_like('a.sourcekey', ':adultkey', false, false),
         ];
-        $params += ['adultname' => $like, 'email' => $like, 'adultkey' => $like];
+        $params += ['adultname' => $like, 'adultusename' => $like, 'email' => $like, 'adultkey' => $like];
         // A phone is found however it is typed, by its digits.
         $digits = preg_replace('/\D/', '', $query);
         if (strlen($digits) >= 5 && !preg_match('/[a-z]/i', $query)) {
@@ -252,13 +384,14 @@ class families {
     }
 
     /**
-     * What to call an adult: their name, or how to reach them when they gave none.
+     * What to call an adult in a list: the name they go by and their surnames, or how to reach them when they gave none.
      *
      * @param \stdClass $adult The adult.
      * @return string
      */
     public static function adult_name(\stdClass $adult): string {
-        $name = trim(($adult->firstname ?? '') . ' ' . ($adult->lastname ?? ''));
+        // The name they go by, with their surnames: «Raquel Torres», not «Raquel María Torres».
+        $name = api::display_name($adult);
         if ($name !== '') {
             return $name;
         }

@@ -117,4 +117,40 @@ final class families_test extends \advanced_testcase {
         $this->assertNotSame($byaccount, api::add_child($familyid, (int) $other->id, 'csv:2'));
         $this->assertSame(3, $DB->count_records('local_oksigeniafamily_child', ['familyid' => $familyid]));
     }
+
+    /**
+     * What to call someone: the name they go by in their family, or the alternate name of their account (the school's
+     * staff), or else the first name of the school's data or of the account, whole. Lists add the surnames.
+     */
+    public function test_call_names(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $mavi = $generator->create_user(['firstname' => 'María Isabel', 'lastname' => 'Torres', 'alternatename' => 'Mavi']);
+        // The generator fills the alternate name at random: a person without one says so.
+        $juan = $generator->create_user(['firstname' => 'Juan Carlos', 'lastname' => 'Pérez', 'alternatename' => '']);
+        $this->assertSame('Mavi', \local_oksigeniafamily\api::use_name_of_user((int) $mavi->id));
+        $this->assertSame('Mavi', \local_oksigeniafamily\api::call_name_of_user((int) $mavi->id));
+        $this->assertSame('', \local_oksigeniafamily\api::use_name_of_user((int) $juan->id));
+        $this->assertSame('Juan Carlos', \local_oksigeniafamily\api::call_name_of_user((int) $juan->id));
+
+        $familyid = \local_oksigeniafamily\api::create_family();
+        $adultid = \local_oksigeniafamily\api::add_adult($familyid, ['firstname' => 'Juan Carlos', 'lastname' => 'Pérez Sosa',
+            'userid' => (int) $juan->id]);
+        \local_oksigeniafamily\api::update_adult($adultid, ['usename' => 'Juanca']);
+        $this->assertSame('Juanca', \local_oksigeniafamily\api::call_name_of_user((int) $juan->id));
+        $adult = (object) ['firstname' => 'Raquel María', 'lastname' => 'Torres Sierra', 'usename' => ''];
+        $this->assertSame('Raquel María', \local_oksigeniafamily\api::call_name($adult));
+        $adult->usename = 'Raquel';
+        $this->assertSame('Raquel Torres Sierra', \local_oksigeniafamily\api::display_name($adult));
+        $this->assertSame('Raquel Torres Sierra', families::adult_name($adult));
+
+        // An own account with an alternate name gives it as the name they go by, when nobody gave one.
+        $staff = (object) ['id' => $adultid, 'usename' => '', 'firstname' => 'María Isabel'];
+        \local_oksigeniafamily\api::update_adult($adultid, ['usename' => '']);
+        $this->assertTrue(families::adopt_account_name($staff, (object) ['username' => 'mavi', 'firstname' => 'María Isabel',
+            'alternatename' => 'Mavi']));
+        $this->assertSame('Mavi', \local_oksigeniafamily\api::use_name_of_user((int) $juan->id));
+        $this->assertFalse(families::adopt_account_name((object) ['id' => $adultid, 'usename' => 'Mavi',
+            'firstname' => 'María Isabel'], (object) ['username' => 'mavi', 'firstname' => 'Isa']));
+    }
 }

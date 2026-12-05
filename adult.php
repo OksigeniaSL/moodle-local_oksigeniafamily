@@ -75,6 +75,8 @@ if ($data = $form->get_data()) {
     $details = [
         'firstname' => $data->firstname,
         'lastname' => $data->lastname,
+        'usename' => trim((string) $data->usename),
+        'shortname' => trim((string) $data->shortname),
         'email' => $data->email,
         'phone' => phone::normalise((string) $data->phone, importer::phone_prefix()),
     ];

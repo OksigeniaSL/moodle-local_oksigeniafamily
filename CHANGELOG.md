@@ -5,6 +5,26 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Added (0.3.48-dev)
+
+- The name an adult goes by, and a shorter one: «Hola, Raquel», not «Hola, Raquel María»; «Mavi» for «María Isabel». The
+  school's data brings the full name and never writes these two. Every list, letter and notice of Family greets and
+  shows the name they go by, with their surnames; empty, the first name of the school's data, whole («María José»).
+  Whoever runs the families sets it on the adult's page, and the adult on «What should we call you?», from their profile
+  and from the greeting of Aty's home. An adult linked to their own account takes, when they gave none, the account's
+  alternate name (the school's staff) or its first name when it is not the school's («Ruyman» for «Jesús Ruimán»).
+- For the other plugins: `api::call_name()` and `api::display_name()` of an adult, `api::use_name_of_user()` and
+  `api::call_name_of_user()` of an account (staff too), and `usename`, `shortname` and `callname` in what
+  `api::households()` and the lists of adults give.
+- «It is the same person», on a family's page, for an adult linked to an account that does not look like them: kept,
+  out of «Families» and «Your work», and the rounds of the school's data do not raise it again while the e-mail and
+  the account stay the same.
+
+### Changed (0.3.48-dev)
+
+- The surnames tell whether an account with the e-mail of the school's data is the adult's, not the first name: a name
+  of every day is no reason to look at it, other surnames are. A family's search finds the name they go by too.
+
 ### Added (0.3.47-dev)
 
 - «Your work» says what waits for a person, with how many things it is: the families whose adult the school's data

@@ -51,6 +51,8 @@ class provider implements
             'familyid' => 'privacy:metadata:familyid',
             'firstname' => 'privacy:metadata:adult:firstname',
             'lastname' => 'privacy:metadata:adult:lastname',
+            'usename' => 'privacy:metadata:adult:usename',
+            'shortname' => 'privacy:metadata:adult:shortname',
             'email' => 'privacy:metadata:adult:email',
             'phone' => 'privacy:metadata:adult:phone',
             'phoneverified' => 'privacy:metadata:adult:phoneverified',
@@ -251,7 +253,8 @@ class provider implements
             return;
         }
         $userid = (int) $contextlist->get_user()->id;
-        $fields = 'familyid, firstname, lastname, email, phone, phoneverified, sourcekey, status, quiet, timecreated';
+        $fields = 'familyid, firstname, lastname, usename, shortname, email, phone, phoneverified, sourcekey, status, quiet, '
+            . 'timecreated';
         $data = (object) [
             'adult' => array_values($DB->get_records('local_oksigeniafamily_adult', ['userid' => $userid], '', 'id, ' . $fields)),
             'child' => array_values($DB->get_records(

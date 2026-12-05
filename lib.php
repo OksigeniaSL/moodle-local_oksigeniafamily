@@ -35,7 +35,7 @@ function local_oksigeniafamily_oksigeniamarandu_label(int $adultid): ?string {
     if (!$adult) {
         return null;
     }
-    $name = trim(($adult->firstname ?? '') . ' ' . ($adult->lastname ?? ''));
+    $name = \local_oksigeniafamily\api::display_name($adult);
     if ($name === '') {
         $name = $adult->phone ?? get_string('notice:someone', 'local_oksigeniafamily');
     }
@@ -220,6 +220,14 @@ function local_oksigeniafamily_myprofile_navigation(\core_user\output\myprofile\
             get_string('invite:title', 'local_oksigeniafamily'),
             null,
             new moodle_url('/local/oksigeniafamily/invite.php')
+        ));
+        // And says the name they go by, which greets them in e-mails and notices.
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'miscellaneous',
+            'local_oksigeniafamily_name',
+            get_string('name:title', 'local_oksigeniafamily'),
+            null,
+            new moodle_url('/local/oksigeniafamily/name.php')
         ));
     }
 }

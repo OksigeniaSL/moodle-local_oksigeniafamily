@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_oksigeniafamily/name
+
+    «What should we call you?»: an adult of a family says the name they go by, and a shorter one if they like. How they are
+    called now and their full name in the school's data are in sight, so that they know what they change.
+
+    Context variables required for this template:
+    * action, sesskey - Where it goes.
+    * now - How they are called now.
+    * legal - Their full name in the school's data, if any.
+    * usename, shortname - What they gave, if anything.
+    * placeholder - The first name of the school's data, which is used while they give none.
+
+    Example context (json):
+    {
+        "action": "#", "sesskey": "abc", "now": "Ahora te llamamos «Raquel María».",
+        "legal": "En los datos del centro: Raquel María Torres Sierra", "usename": "", "shortname": "",
+        "placeholder": "Raquel María"
+    }
+}}
+<div class="local-oksigeniafamily okf-answer okf-name">
+    <h2 class="okf-answer-title">{{#str}} name:title, local_oksigeniafamily {{/str}}</h2>
+    <p class="okf-lede">{{now}}</p>
+    <form class="okf-card" method="post" action="{{action}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="save" value="1">
+        <label class="okf-name-label" for="okf-usename">{{#str}} name:usename, local_oksigeniafamily {{/str}}</label>
+        <input class="form-control okf-name-field" id="okf-usename" name="usename" type="text" maxlength="100"
+            autocomplete="given-name" value="{{usename}}" placeholder="{{placeholder}}" aria-describedby="okf-name-help">
+        <p class="okf-note" id="okf-name-help">{{#str}} name:help, local_oksigeniafamily {{/str}}</p>
+        {{#legal}}<p class="okf-note">{{legal}}</p>{{/legal}}
+        <label class="okf-name-label" for="okf-shortname">{{#str}} name:shortname, local_oksigeniafamily {{/str}}</label>
+        <input class="form-control okf-name-field" id="okf-shortname" name="shortname" type="text" maxlength="50"
+            autocomplete="nickname" value="{{shortname}}">
+        <button type="submit" class="btn btn-primary okf-name-save">{{#str}} name:save, local_oksigeniafamily {{/str}}</button>
+    </form>
+</div>

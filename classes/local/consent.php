@@ -265,7 +265,8 @@ class consent {
      * @return string
      */
     public static function adult_name(\stdClass $adult): string {
-        $name = trim(($adult->firstname ?? '') . ' ' . ($adult->lastname ?? ''));
+        // The name they go by, with their surnames (api::display_name()).
+        $name = \local_oksigeniafamily\api::display_name($adult);
         if ($name === '') {
             $name = (string) ($adult->phone ?? $adult->email ?? '');
         }

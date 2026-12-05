@@ -224,5 +224,21 @@ function xmldb_local_oksigeniafamily_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026112901, 'local', 'oksigeniafamily');
     }
 
+    if ($oldversion < 2026120501) {
+        // The three names of an adult: the full one of the school's data (firstname and lastname), the one they go by
+        // and a shorter one, which the school's data never writes.
+        $table = new xmldb_table('local_oksigeniafamily_adult');
+        $fields = [
+            new xmldb_field('usename', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'lastname'),
+            new xmldb_field('shortname', XMLDB_TYPE_CHAR, '50', null, null, null, null, 'usename'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120501, 'local', 'oksigeniafamily');
+    }
+
     return true;
 }

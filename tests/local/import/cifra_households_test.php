@@ -17,6 +17,7 @@
 namespace local_oksigeniafamily\local\import;
 
 use local_oksigeniafamily\api;
+use local_oksigeniafamily\local\families;
 use local_oksigeniafamily\local\cifra;
 use local_oksigeniafamily\local\external;
 
@@ -128,7 +129,9 @@ final class cifra_households_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $leo = $generator->create_user(['email' => 'leo.arenas@school.example.invalid']);
-        $teacher = $generator->create_user(['firstname' => 'Dario', 'email' => 'dario.arenas@school.example.invalid']);
+        // The father's own account: his surname, as Cifra has it (names::same_person()).
+        $teacher = $generator->create_user(['firstname' => 'Dario', 'lastname' => 'Arenas',
+            'email' => 'dario.arenas@school.example.invalid']);
         $mother = $this->relative('Madre', true, ['id' => 900, 'nombre' => 'Marta', 'apellido1' => 'Faro',
             'email' => 'marta@example.invalid', 'telefono_movil' => '600 000 001']);
         $father = $this->relative('Padre', true, ['id' => 901, 'nombre' => 'Darío', 'apellido1' => 'Arenas',
@@ -472,6 +475,65 @@ final class cifra_households_test extends \advanced_testcase {
         cifra_households::run(self::NOW + DAYSECS, $this->cifra($records), null, 0);
         $this->assertSame([$carmelo], \local_oksigeniafamily\local\families::review()['account']);
         $this->assertEquals($teacher->id, $DB->get_field('local_oksigeniafamily_adult', 'userid', ['id' => $carmelo]));
+    }
+
+    /**
+     * The surnames tell whether an account is an adult's, not the first name: many go by a name of every day that is not
+     * the one on their papers («Jesús Ruimán» on the papers, «Ruyman» on the site). Such an account links, and its first
+     * name is the one they go by. An account with other surnames does not; once someone says it is the same person, it
+     * is no longer looked at, until the e-mail changes. Cifra never writes the name they go by.
+     */
+    public function test_name_of_every_day(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        // The generator fills the alternate name at random: these two have none.
+        $ruyman = $generator->create_user(['firstname' => 'Ruyman', 'lastname' => 'Delgado Sanchidrián',
+            'username' => 'ruyman', 'email' => 'ruyman@example.invalid', 'alternatename' => '']);
+        $teacher = $generator->create_user(['firstname' => 'Pedro', 'lastname' => 'Gil Mora', 'username' => 'pedro',
+            'email' => 'pedro@school.example.invalid', 'alternatename' => '']);
+        $records = ['901' => ['nombre' => 'Sol', 'familiares' => [
+            $this->relative('Padre', true, ['id' => 990, 'nombre' => 'Jesús Ruimán', 'apellido1' => 'Delgado',
+                'apellido2' => 'Sanchidrián', 'email' => 'ruyman@example.invalid']),
+            $this->relative('Madre', true, ['id' => 991, 'nombre' => 'Carmen', 'apellido1' => 'Pérez',
+                'apellido2' => 'Sosa', 'email' => 'pedro@school.example.invalid']),
+        ]]];
+
+        $dry = cifra_households::dry_run(self::NOW, $this->cifra($records), 0);
+        $this->assertSame(['cifra:991'], array_column($dry['unmatched'], 'key'));
+        cifra_households::run(self::NOW, $this->cifra($records), null, 0);
+        $father = $DB->get_record('local_oksigeniafamily_adult', ['sourcekey' => 'cifra:990']);
+        $this->assertEquals($ruyman->id, $father->userid);
+        $this->assertSame('Jesús Ruimán', $father->firstname);
+        $this->assertSame('Ruyman', $father->usename);
+        $this->assertSame('Ruyman', api::call_name($father));
+        $this->assertSame('Ruyman Delgado Sanchidrián', api::display_name($father));
+
+        // The name they go by stays, whatever Cifra brings: a name given is never overwritten.
+        api::update_adult((int) $father->id, ['usename' => 'Ruy']);
+        cifra_households::run(self::NOW + DAYSECS, $this->cifra($records), null, 0);
+        $this->assertSame('Ruy', $DB->get_field('local_oksigeniafamily_adult', 'usename', ['id' => $father->id]));
+
+        // Linked by hand to an account with other surnames: looked at, until someone says it is the same person.
+        $mother = (int) $DB->get_field('local_oksigeniafamily_adult', 'id', ['sourcekey' => 'cifra:991']);
+        api::set_adult_user($mother, (int) $teacher->id);
+        cifra_households::run(self::NOW + 2 * DAYSECS, $this->cifra($records), null, 0);
+        $this->assertSame([$mother], families::review()['account']);
+        $this->assertTrue(families::confirm_same($mother));
+        $this->assertSame([], families::review()['account']);
+        $this->assertSame('Pedro', $DB->get_field('local_oksigeniafamily_adult', 'usename', ['id' => $mother]));
+        $this->assertFalse(families::confirm_same($mother));
+        cifra_households::run(self::NOW + 3 * DAYSECS, $this->cifra($records), null, 0);
+        $this->assertSame([], families::review()['account']);
+
+        // Another e-mail in Cifra: the confirmation no longer holds.
+        $records['901']['familiares'][1]['usuario']['email'] = 'PEDRO@school.example.invalid ';
+        cifra_households::run(self::NOW + 4 * DAYSECS, $this->cifra($records), null, 0);
+        $this->assertSame([], families::review()['account']);
+        $DB->set_field('user', 'email', 'otro@school.example.invalid', ['id' => $teacher->id]);
+        $records['901']['familiares'][1]['usuario']['email'] = 'otro@school.example.invalid';
+        cifra_households::run(self::NOW + 5 * DAYSECS, $this->cifra($records), null, 0);
+        $this->assertSame([$mother], families::review()['account']);
     }
 
     /**

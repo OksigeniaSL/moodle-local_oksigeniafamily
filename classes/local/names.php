@@ -54,4 +54,46 @@ class names {
 
         return str_starts_with($one, $other) || str_starts_with($other, $one);
     }
+
+    /**
+     * Whether the school's data and an account can be one person, by their whole names. The surnames tell: the same, or
+     * one of them all of the other's («Delgado» and «Delgado Sanchidrián»), in any order. The first name does not: many
+     * people go by a name of every day that is not the one on their papers («Jesús Ruimán» and «Ruyman», Enrique, 5-12-2026).
+     * Without surnames on one side, the first names, as same_first(), or a word in common («Jesús Ruimán» and «Ruyman»).
+     * Words are compared folded, with «y» as «i» and without the little words of surnames («de», «del», «la»…).
+     *
+     * @param string $first The first name in the school's data.
+     * @param string $last The surnames in the school's data.
+     * @param string $otherfirst The account's first name.
+     * @param string $otherlast The account's surnames.
+     * @return bool
+     */
+    public static function same_person(string $first, string $last, string $otherfirst, string $otherlast): bool {
+        $surnames = self::words($last);
+        $othersurnames = self::words($otherlast);
+        if ($surnames && $othersurnames) {
+            return !array_diff($surnames, $othersurnames) || !array_diff($othersurnames, $surnames);
+        }
+
+        return self::same_first($first, $otherfirst) || (bool) array_intersect(self::words($first), self::words($otherfirst));
+    }
+
+    /**
+     * The words of a name as same_person() compares them: folded, «y» as «i», without the little words of surnames and
+     * without initials.
+     *
+     * @param string $name The name.
+     * @return string[]
+     */
+    private static function words(string $name): array {
+        $little = ['de', 'del', 'la', 'las', 'los', 'el', 'y', 'i', 'e', 'da', 'das', 'do', 'dos', 'di', 'van', 'von'];
+        $words = [];
+        foreach (explode(' ', self::fold($name)) as $word) {
+            if (strlen($word) > 1 && !in_array($word, $little, true)) {
+                $words[] = str_replace('y', 'i', $word);
+            }
+        }
+
+        return array_values(array_unique($words));
+    }
 }

@@ -171,7 +171,7 @@ class join {
             'local_oksigeniafamily_adult',
             ['familyid' => $familyid, 'status' => api::ACTIVE, 'quiet' => 0],
             'id',
-            'id, firstname, lastname, email, phone, userid'
+            'id, firstname, lastname, usename, email, phone, userid'
         );
         $adults = [];
         foreach ($records as $adult) {

@@ -39,6 +39,14 @@ class adult_form extends \moodleform {
         $form->addRule('firstname', null, 'required', null, 'client');
         $form->addElement('text', 'lastname', get_string('lastname'), ['maxlength' => 100, 'autocomplete' => 'off']);
         $form->setType('lastname', PARAM_NOTAGS);
+        // The name they go by, which greets them, and a shorter one: the school's data never brings nor writes them.
+        $form->addElement('text', 'usename', get_string('adult:usename', 'local_oksigeniafamily'), ['maxlength' => 100,
+            'autocomplete' => 'off']);
+        $form->setType('usename', PARAM_NOTAGS);
+        $form->addHelpButton('usename', 'adult:usename', 'local_oksigeniafamily');
+        $form->addElement('text', 'shortname', get_string('adult:shortname', 'local_oksigeniafamily'), ['maxlength' => 50,
+            'autocomplete' => 'off']);
+        $form->setType('shortname', PARAM_NOTAGS);
         $form->addElement('text', 'phone', get_string('adult:phone', 'local_oksigeniafamily'), ['autocomplete' => 'off']);
         $form->setType('phone', PARAM_NOTAGS);
         // Only a number the school knows is theirs finds them when they write from it (WhatsApp, Telegram): one the adult

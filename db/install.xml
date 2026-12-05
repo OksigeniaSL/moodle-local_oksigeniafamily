@@ -28,6 +28,8 @@
         <FIELD NAME="familyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="firstname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="lastname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="usename" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The name they go by, which greets them (Mavi for María Isabel); the school's data never writes it"/>
+        <FIELD NAME="shortname" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="A shorter name still, if any; the school's data never writes it"/>
         <FIELD NAME="email" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="phone" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="In E.164 form"/>
         <FIELD NAME="phoneverified" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether the phone is known to be theirs: from the school or WhatsApp, not just typed"/>

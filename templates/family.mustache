@@ -26,7 +26,9 @@
     * question - What is about to happen, when asked: title, text, text2 and buttons, each with label, danger and hidden
       (name and value).
     * action, cancelurl, sesskey - For the question.
-    * adults, hasadults - Each with name, phone, email, account, accounturl, editurl, removeurl and review (why the
+    * adults, hasadults - Each with name (the one they go by, and their surnames), legal (the full name of the school's
+      data, when they go by another), sameurl, adultid and sesskey («It is the same person», for an account that does not
+      look like them), phone, email, account, accounturl, editurl, removeurl and review (why the
       school's data leaves them for a person to look at, or '').
     * children, haschildren - Each with name, url, key, noaccount, codeline, letterurl, revokeurl and removeurl.
     * addadulturl, addchildurl - To add more, unless closed.
@@ -85,10 +87,19 @@
                 <li class="okf-person">
                     <div>
                         <div class="okf-strong">{{name}}</div>
+                        {{#legal}}<div class="okf-line">{{#str}} family:legal, local_oksigeniafamily, {{legal}} {{/str}}</div>{{/legal}}
                         {{#phone}}<div class="okf-line">{{phone}}</div>{{/phone}}
                         {{#email}}<div class="okf-line">{{email}}</div>{{/email}}
                         {{#account}}<div class="okf-line">{{#str}} family:account, local_oksigeniafamily {{/str}} <a href="{{accounturl}}">{{account}}</a></div>{{/account}}
                         {{#review}}<div class="okf-review">{{review}}</div>{{/review}}
+                        {{#sameurl}}
+                        <form class="okf-same" method="post" action="{{sameurl}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="do" value="same">
+                            <input type="hidden" name="adultid" value="{{adultid}}">
+                            <button type="submit" class="btn btn-sm btn-primary">{{#str}} family:same, local_oksigeniafamily {{/str}}</button>
+                        </form>
+                        {{/sameurl}}
                     </div>
                     <div class="okf-actions">
                         {{#editurl}}<a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} family:edit, local_oksigeniafamily {{/str}}</a>{{/editurl}}

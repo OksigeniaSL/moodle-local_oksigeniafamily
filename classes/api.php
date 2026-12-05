@@ -141,7 +141,8 @@ class api {
      *
      * @param int $childuserid The student's account.
      * @param int $leftsince 0 for a student still in the family; a time, to count one who left at or after it too.
-     * @return stdClass[] Adult records (id, familyid, firstname, lastname, email, phone, userid), keyed by id.
+     * @return stdClass[] Adult records (id, familyid, firstname, lastname, usename, shortname, email, phone, userid), keyed by
+     *     id. What to call each one: call_name().
      */
     public static function adults_of_child(int $childuserid, int $leftsince = 0): array {
         global $DB;
@@ -154,7 +155,7 @@ class api {
             $child = '(c.status = :cactive OR (c.status = :cleft AND c.timeleft >= :leftsince))';
             $params += ['cleft' => self::LEFT, 'leftsince' => $leftsince];
         }
-        $sql = "SELECT a.id, a.familyid, a.firstname, a.lastname, a.email, a.phone, a.userid
+        $sql = "SELECT a.id, a.familyid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone, a.userid
                   FROM {local_oksigeniafamily_child} c
                   JOIN {local_oksigeniafamily_family} f ON f.id = c.familyid AND f.status = :factive
                   JOIN {local_oksigeniafamily_adult} a ON a.familyid = f.id AND a.status = :aactive AND a.quiet = 0
@@ -245,7 +246,8 @@ class api {
         foreach (array_chunk(array_keys($result), 1000) as $chunk) {
             [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'child');
             $rows = $DB->get_recordset_sql(
-                "SELECT c.userid AS childuserid, a.id, a.familyid, a.firstname, a.lastname, a.email, a.phone, a.userid
+                "SELECT c.userid AS childuserid, a.id, a.familyid, a.firstname, a.lastname, a.usename, a.shortname, a.email,
+                        a.phone, a.userid
                    FROM {local_oksigeniafamily_child} c
                    JOIN {local_oksigeniafamily_family} f ON f.id = c.familyid AND f.status = :factive
                    JOIN {local_oksigeniafamily_adult} a ON a.familyid = f.id AND a.status = :aactive AND a.quiet = 0
@@ -277,7 +279,8 @@ class api {
      * @param bool $activeonly Only active households, children and adults; false brings the closed and the gone too.
      * @return stdClass[] Households keyed by family id, each with familyid, status, source, sourcekey, timeclosed, children
      *     (childid, userid, sourcekey, firstname, lastname, group, stage, birthdate, status, timeleft) and adults (adultid, userid,
-     *     firstname, lastname, email, phone, phoneverified, status), in the order they were added.
+     *     firstname, lastname, usename, shortname, callname, email, phone, phoneverified, status, quiet), in the order they
+     *     were added.
      */
     public static function households(bool $activeonly = true): array {
         $households = [];
@@ -398,8 +401,9 @@ class api {
 
         if ($withadults) {
             $adults = $DB->get_records_sql(
-                "SELECT a.id, a.familyid, a.userid, a.firstname, a.lastname, a.email, a.phone, a.phoneverified, a.status,
-                        a.quiet, u.firstname AS ufirstname, u.lastname AS ulastname, u.email AS uemail
+                "SELECT a.id, a.familyid, a.userid, a.firstname, a.lastname, a.usename, a.shortname, a.email, a.phone,
+                        a.phoneverified, a.status, a.quiet, u.firstname AS ufirstname, u.lastname AS ulastname,
+                        u.email AS uemail
                    FROM {local_oksigeniafamily_adult} a
               LEFT JOIN {user} u ON u.id = a.userid AND u.deleted = 0
                   WHERE a.familyid $in" . ($activeonly ? ' AND a.status = :aactive' : '') . "
@@ -412,6 +416,11 @@ class api {
                     'userid' => $adult->userid === null ? null : (int) $adult->userid,
                     'firstname' => $adult->firstname ?? $adult->ufirstname,
                     'lastname' => $adult->lastname ?? $adult->ulastname,
+                    // The name they go by, and what to call them: that one, or the first name of the school's data.
+                    'usename' => (string) $adult->usename,
+                    'shortname' => (string) $adult->shortname,
+                    'callname' => self::call_name((object) ['usename' => $adult->usename,
+                        'firstname' => $adult->firstname ?? $adult->ufirstname]),
                     'email' => $adult->email ?? $adult->uemail,
                     'phone' => $adult->phone,
                     'phoneverified' => (bool) $adult->phoneverified,
@@ -630,12 +639,81 @@ class api {
     }
 
     /**
+     * What to call an adult, as one greets them («Hola, Raquel»): the name they go by, or else the first name of the
+     * school's data, whole («María José»). Every plugin that greets a family by name takes it from here.
+     *
+     * @param stdClass $adult An adult record, with usename and firstname.
+     * @return string Empty when the adult has neither.
+     */
+    public static function call_name(stdClass $adult): string {
+        $use = trim((string) ($adult->usename ?? ''));
+
+        return $use !== '' ? $use : trim((string) ($adult->firstname ?? ''));
+    }
+
+    /**
+     * The name an account's person goes by: the one they or whoever runs the families gave in their family records, or
+     * else the account's alternate name, which the school may fill for its staff («Mavi», «Fran»); empty when there is
+     * neither. For a plugin that greets a person by their account, staff too: call_name_of_user() falls back to the
+     * account's first name.
+     *
+     * @param int $userid The account.
+     * @return string
+     */
+    public static function use_name_of_user(int $userid): string {
+        global $DB;
+
+        if ($userid <= 0) {
+            return '';
+        }
+        $names = $DB->get_fieldset_select(
+            'local_oksigeniafamily_adult',
+            'usename',
+            "userid = :userid AND status = :active AND usename IS NOT NULL AND usename <> ''",
+            ['userid' => $userid, 'active' => self::ACTIVE]
+        );
+        if ($names) {
+            return trim((string) reset($names));
+        }
+
+        return trim((string) $DB->get_field('user', 'alternatename', ['id' => $userid, 'deleted' => 0]));
+    }
+
+    /**
+     * What to call an account's person, as one greets them («Hola, Mavi»): the name they go by (use_name_of_user()), or
+     * the account's first name. Every plugin that greets someone by their account takes it from here.
+     *
+     * @param int $userid The account.
+     * @return string Empty for an account that does not exist.
+     */
+    public static function call_name_of_user(int $userid): string {
+        global $DB;
+
+        $use = self::use_name_of_user($userid);
+        if ($use !== '') {
+            return $use;
+        }
+
+        return trim((string) $DB->get_field('user', 'firstname', ['id' => $userid, 'deleted' => 0]));
+    }
+
+    /**
+     * An adult's name as lists show it: what to call them and their surnames («Raquel Torres Sierra»).
+     *
+     * @param stdClass $adult An adult record, with usename, firstname and lastname.
+     * @return string Empty when the adult has no name.
+     */
+    public static function display_name(stdClass $adult): string {
+        return trim(self::call_name($adult) . ' ' . trim((string) ($adult->lastname ?? '')));
+    }
+
+    /**
      * Add an adult to a family.
      *
      * @param int $familyid The family.
-     * @param array $data Any of firstname, lastname, email, phone (E.164), phoneverified (the school or WhatsApp vouches for
-     *     the number), sourcekey, userid and quiet (brought by the school's data: no plugin writes to them until they join
-     *     or wake_adult()).
+     * @param array $data Any of firstname, lastname, usename and shortname (the name they go by and a shorter one), email,
+     *     phone (E.164), phoneverified (the school or WhatsApp vouches for the number), sourcekey, userid and quiet (brought
+     *     by the school's data: no plugin writes to them until they join or wake_adult()).
      * @return int The adult's id.
      */
     public static function add_adult(int $familyid, array $data): int {
@@ -643,7 +721,7 @@ class api {
 
         $now = time();
         $record = (object) ['familyid' => $familyid, 'status' => self::ACTIVE, 'timecreated' => $now, 'timemodified' => $now];
-        foreach (['firstname', 'lastname', 'email', 'phone', 'sourcekey', 'userid'] as $field) {
+        foreach (['firstname', 'lastname', 'usename', 'shortname', 'email', 'phone', 'sourcekey', 'userid'] as $field) {
             $record->$field = isset($data[$field]) && $data[$field] !== '' ? $data[$field] : null;
         }
         $record->phoneverified = !empty($data['phoneverified']) && !empty($data['phone']) ? 1 : 0;
@@ -732,8 +810,10 @@ class api {
      * they had, so a plugin that linked the old number lets it go at once.
      *
      * @param int $adultid The adult.
-     * @param array $data Any of firstname, lastname, email, phone (E.164) and sourcekey; and phoneverified, which only counts
-     *     with the phone: true when the caller vouches for it, false when it says it is not proved.
+     * @param array $data Any of firstname, lastname, usename, shortname, email, phone (E.164) and sourcekey; and phoneverified,
+     *     which only counts
+     *     with the phone: true when the caller vouches for it, false when it says it is not proved. The school's data
+     *     never brings usename nor shortname: only the adult or whoever runs the families write them.
      * @return bool Whether anything changed.
      */
     public static function update_adult(int $adultid, array $data): bool {
@@ -741,7 +821,7 @@ class api {
 
         $adult = $DB->get_record('local_oksigeniafamily_adult', ['id' => $adultid], '*', MUST_EXIST);
         $changes = ['id' => $adultid];
-        foreach (['firstname', 'lastname', 'email', 'phone', 'sourcekey'] as $field) {
+        foreach (['firstname', 'lastname', 'usename', 'shortname', 'email', 'phone', 'sourcekey'] as $field) {
             if (!array_key_exists($field, $data)) {
                 continue;
             }
@@ -1343,7 +1423,13 @@ class api {
         );
         foreach ($quiet as $adult) {
             $theirs = empty($adult->userid) || (int) $adult->userid === $userid;
-            $named = local\names::same_first((string) $adult->firstname, (string) $user->firstname);
+            // Theirs by the surnames: a first name of every day on the account is no reason («Ruyman», «Mavi»).
+            $named = local\names::same_person(
+                (string) $adult->firstname,
+                (string) $adult->lastname,
+                (string) $user->firstname,
+                (string) $user->lastname
+            );
             if ($theirs && $named && \core_text::strtolower(trim((string) $adult->email)) === $email) {
                 return $adult;
             }

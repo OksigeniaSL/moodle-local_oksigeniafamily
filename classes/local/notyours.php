@@ -101,7 +101,7 @@ class notyours {
     public static function context(int $adultid, string $state): array {
         global $DB;
         $adult = $DB->get_record('local_oksigeniafamily_adult', ['id' => $adultid]);
-        $name = $adult ? trim($adult->firstname . ' ' . $adult->lastname) : '';
+        $name = $adult ? \local_oksigeniafamily\api::display_name($adult) : '';
         if ($name === '') {
             $name = get_string('notice:someone', 'local_oksigeniafamily');
         }

@@ -72,6 +72,11 @@ if ($do !== '' && !$closed) {
         api::unlink_child((int) $child->id, 'manual');
         $name = families::child_name($child, $people['users']);
         \core\notification::success(get_string('family:removedchild', $component, $name));
+    } else if ($do === 'same' && $adult && families::confirm_same((int) $adult->id)) {
+        // «It is the same person»: kept, and the name they go by is the account's unless one was given.
+        \core\notification::success(get_string('family:samedone', $component, families::adult_name(
+            $DB->get_record('local_oksigeniafamily_adult', ['id' => $adult->id])
+        )));
     } else if ($do === 'revoke' && $child && !empty($child->userid)) {
         api::revoke_claim_codes((int) $child->userid);
         \core\notification::success(get_string('family:revoked', $component, families::child_name($child, $people['users'])));
@@ -152,6 +157,12 @@ foreach ($adults as $one) {
         'editurl' => $closed ? '' : (new moodle_url('/local/oksigeniafamily/adult.php', ['id' => $one->id]))->out(false),
         'removeurl' => $closed ? '' : $action(['ask' => 'removeadult', 'adultid' => $one->id]),
         'review' => $why === '' ? '' : get_string('review:' . $why, $component),
+        // Linked to an account that does not look like them: whoever runs the families may say it is the same person.
+        'sameurl' => !$closed && $why === 'account' && $account ? $url->out(false) : '',
+        'adultid' => (int) $one->id,
+        'sesskey' => sesskey(),
+        // The full name of the school's data, when they go by another one.
+        'legal' => trim((string) $one->usename) !== '' ? trim($one->firstname . ' ' . $one->lastname) : '',
     ];
 }
 $childrows = [];

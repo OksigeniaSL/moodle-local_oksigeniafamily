@@ -51,7 +51,7 @@ class notices {
         }
         unset($recipients[(int) ($adult->userid ?? 0)]);
 
-        $name = trim(($adult->firstname ?? '') . ' ' . ($adult->lastname ?? ''));
+        $name = \local_oksigeniafamily\api::display_name($adult);
         $record = new \moodle_url('/local/oksigeniafamily/family.php', ['id' => $adult->familyid]);
         $site = commonmail::plain(format_string(get_site()->fullname, true, ['context' => \context_system::instance()]));
         foreach ($recipients as $userid => $manages) {

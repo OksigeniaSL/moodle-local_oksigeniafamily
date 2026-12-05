@@ -87,7 +87,7 @@ class consent_notices {
                 $previous = force_current_language($lang);
                 try {
                     if ($usable) {
-                        $sent['app'] += self::to_user($request, $user, $children, $site, $reminder) ? 1 : 0;
+                        $sent['app'] += self::to_user($request, $user, $children, $site, $reminder, $adult) ? 1 : 0;
                     } else if (!empty($adult->email) && validate_email($adult->email)) {
                         $sent['email'] += self::to_email($request, $adult, $children, $site, $reminder) ? 1 : 0;
                     }
@@ -243,9 +243,17 @@ class consent_notices {
      * @param \stdClass[] $children The students.
      * @param string $site The name of the site.
      * @param bool $reminder Whether it is the reminder.
+     * @param \stdClass|null $adult Their record in the family: the name they go by greets them, before the account's.
      * @return bool Whether it went.
      */
-    private static function to_user(\stdClass $request, \stdClass $user, array $children, string $site, bool $reminder): bool {
+    private static function to_user(
+        \stdClass $request,
+        \stdClass $user,
+        array $children,
+        string $site,
+        bool $reminder,
+        ?\stdClass $adult = null
+    ): bool {
         global $OUTPUT;
 
         $url = new \moodle_url('/local/oksigeniafamily/consent.php', ['id' => $request->id]);
@@ -274,7 +282,8 @@ class consent_notices {
 
         // The app draws its own icon only beside notices of activities; anyone else's, it takes from the notice.
         $message->customdata = ['notificationiconurl' => $OUTPUT->image_url('icon', 'local_oksigeniafamily')->out(false)];
-        commonmail::notice($message, self::greeted($texts['pieces'], (string) $user->firstname));
+        $hello = trim((string) ($adult->usename ?? '')) ?: (string) $user->firstname;
+        commonmail::notice($message, self::greeted($texts['pieces'], $hello));
         return (bool) message_send($message);
     }
 
@@ -303,7 +312,8 @@ class consent_notices {
         $to->picture = 0;
         $to->maildisplay = 0;
         $to->email = (string) $adult->email;
-        $to->firstname = (string) ($adult->firstname ?? '');
+        // Greeted by the name they go by («Hola, Raquel»), or the first name of the school's data.
+        $to->firstname = \local_oksigeniafamily\api::call_name($adult);
         $to->lastname = (string) ($adult->lastname ?? '');
         $to->lang = current_language();
         $to->timezone = $CFG->timezone ?? '99';

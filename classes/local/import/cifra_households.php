@@ -42,8 +42,10 @@ use local_oksigeniafamily\local\readers\cifra_people;
  * - otherwise, a new one.
  *
  * A student's account is the one with their e-mail in Cifra, when only one has it; an adult's, likewise, when it is not
- * a student's and its first name is the adult's (names::same_first()): the e-mail Cifra has for a parent may be a
- * teacher's, typed by mistake, and then it is never linked, and is left for a person to look at (unmatched). Without
+ * a student's and it is the adult's by the surnames (names::same_person(); a first name of every day is no reason) or
+ * someone said so (families::confirm_same()): the e-mail Cifra has for a parent may be a teacher's, typed by mistake,
+ * and then it is never linked, and is left for a person to look at (unmatched). Cifra never brings the name an adult
+ * goes by, nor writes it. Without
  * one, the child is known by their key and the adult has no account: nothing is created or sent.
  * The list of Cifra is complete, so a child without an account who is no longer in it leaves, with the importer's brake.
  * So does an adult it brought who is no longer in their household in Cifra while they are still quiet (gone_adults()).
@@ -178,8 +180,8 @@ final class cifra_households {
      * @param array[] $students The students of Cifra, by id, as read() gives them.
      * @return array rows (for importer::plan()), joined (family key => the open family made some other way that takes
      *     it), names (each child's key => their name in Cifra, for whoever reads the plan) and unmatched (the adults whose
-     *     e-mail in Cifra is that of an account with another first name, each with key, name, email, userid, username
-     *     and accountname; never linked by it).
+     *     e-mail in Cifra is that of an account that is not theirs by the surnames, each with key, name, email, userid,
+     *     username and accountname; never linked by it).
      */
     public static function rows(array $groups, array $students): array {
         global $DB;
@@ -258,8 +260,15 @@ final class cifra_households {
                     // An account that is a student here is never an adult of a family.
                     $account = null;
                 }
-                if ($account && !names::same_first((string) ($adult['firstname'] ?? ''), (string) $account->firstname)) {
-                    // The address is somebody else's account (a teacher's, typed for a parent): a person looks at it.
+                $theirs = $account && (names::same_person(
+                    (string) ($adult['firstname'] ?? ''),
+                    (string) ($adult['lastname'] ?? ''),
+                    (string) $account->firstname,
+                    (string) $account->lastname
+                ) || families::confirmed_same((string) $adult['key'], (int) $account->id, $email));
+                if ($account && !$theirs) {
+                    // The address is somebody else's account (a teacher's, typed for a parent), by the surnames, and nobody
+                    // said it is theirs: a person looks at it. A first name of every day is no reason («Ruyman»).
                     $unmatched[(string) $adult['key']] = [
                         'key' => (string) $adult['key'],
                         'name' => trim(($adult['firstname'] ?? '') . ' ' . ($adult['lastname'] ?? '')),
@@ -377,8 +386,8 @@ final class cifra_households {
     }
 
     /**
-     * The adults of Family linked to the account that rows() found with another first name: those a person has to unlink
-     * (on the household's page, «Edit»). One that is not linked to it needs nothing.
+     * The adults of Family linked to the account that rows() found not to be theirs: those a person has to unlink (on the
+     * household's page, «Edit») or say it is the same person. One that is not linked to it needs nothing.
      *
      * @param array[] $unmatched As rows() gives them.
      * @return int[] Adult ids.
@@ -531,9 +540,11 @@ final class cifra_households {
             $lock->release();
         }
         // Those who joined and are no longer in their household in Cifra wait in «Families» for a person to look at, and
-        // so do those linked to an account with another first name that has the e-mail Cifra has for them.
+        // so do those linked to an account that does not look like them (other surnames) and has the e-mail Cifra has for
+        // them. Those linked to their own account go by its first name, when nobody gave them one.
         families::set_review('gone', array_column($gone['review'], 'adultid'));
         families::set_review('account', self::linked_unmatched($rows['unmatched']));
+        families::adopt_account_names();
         $result['state'] = 'done';
         $result['counts'] = $done + [
             'familiesjoined' => $plan['counts']['familiesjoined'],

@@ -2205,3 +2205,30 @@
     padding-top: 1.5rem;
     border-top: 1px solid var(--bs-border-color, #dee2e6);
 }
+
+/* «What should we call you?»: one name in sight, big enough to type on a phone. */
+.local-oksigeniafamily.okf-name .okf-card {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.local-oksigeniafamily.okf-name .okf-name-label {
+    margin: .5rem 0 0;
+    font-weight: 700;
+}
+
+.local-oksigeniafamily.okf-name .okf-note {
+    margin: 0;
+}
+
+.local-oksigeniafamily.okf-name .okf-name-field {
+    min-height: 48px;
+    font-size: 1.15rem;
+}
+
+.local-oksigeniafamily.okf-name .okf-name-save {
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: .75rem;
+}
