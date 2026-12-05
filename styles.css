@@ -2227,8 +2227,9 @@
     font-size: 1.15rem;
 }
 
+/* On the right: on a phone, the floating button of accessibility sits low on the left (seen on a Pixel 8). */
 .local-oksigeniafamily.okf-name .okf-name-save {
-    align-self: flex-start;
+    align-self: flex-end;
     min-height: 44px;
     margin-top: .75rem;
 }
