@@ -153,4 +153,25 @@ final class families_test extends \advanced_testcase {
         $this->assertFalse(families::adopt_account_name((object) ['id' => $adultid, 'usename' => 'Mavi',
             'firstname' => 'María Isabel'], (object) ['username' => 'mavi', 'firstname' => 'Isa']));
     }
+
+    /**
+     * After an update, the adults to look at for their account are looked at again with the rule of the surnames: one
+     * whose account is theirs leaves the list and goes by its name; one with other surnames stays.
+     */
+    public function test_recheck_account_review(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $ruyman = $generator->create_user(['firstname' => 'Ruyman', 'lastname' => 'Delgado Sanchidrián', 'alternatename' => '']);
+        $pedro = $generator->create_user(['firstname' => 'Pedro', 'lastname' => 'Gil Mora', 'alternatename' => '']);
+        $familyid = api::create_family();
+        $father = api::add_adult($familyid, ['firstname' => 'Jesús Ruimán', 'lastname' => 'Delgado Sanchidrián',
+            'sourcekey' => 'cifra:1', 'userid' => (int) $ruyman->id]);
+        $mother = api::add_adult($familyid, ['firstname' => 'Carmen', 'lastname' => 'Pérez Sosa', 'sourcekey' => 'cifra:2',
+            'userid' => (int) $pedro->id]);
+        families::set_review('account', [$father, $mother]);
+
+        $this->assertSame(1, families::recheck_account_review());
+        $this->assertSame([$mother], families::review()['account']);
+        $this->assertSame('Ruyman', api::use_name_of_user((int) $ruyman->id));
+    }
 }

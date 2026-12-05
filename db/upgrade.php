@@ -240,5 +240,12 @@ function xmldb_local_oksigeniafamily_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120501, 'local', 'oksigeniafamily');
     }
 
+    if ($oldversion < 2026120502) {
+        // The surnames tell whose an account is now, not the first name: the adults to look at for their account are
+        // looked at again, and those linked to their own go by its name, without waiting for the night's round.
+        \local_oksigeniafamily\local\families::recheck_account_review();
+        upgrade_plugin_savepoint(true, 2026120502, 'local', 'oksigeniafamily');
+    }
+
     return true;
 }

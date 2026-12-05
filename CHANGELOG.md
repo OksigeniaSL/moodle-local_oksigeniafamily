@@ -24,6 +24,8 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 - The surnames tell whether an account with the e-mail of the school's data is the adult's, not the first name: a name
   of every day is no reason to look at it, other surnames are. A family's search finds the name they go by too.
+- On updating, the adults to look at for their account are looked at again with that rule, and those linked to their
+  own account go by its name, without waiting for the night's round of the school's data.
 
 ### Added (0.3.47-dev)
 

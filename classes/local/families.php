@@ -213,6 +213,47 @@ class families {
     }
 
     /**
+     * The adults to look at for their account, looked at again with today's rule (names::same_person()), as the next
+     * round of the school's data would: those whose account is theirs by the surnames, or someone said so, are no longer
+     * to look at. Then they go by their account's name (adopt_account_names()). After an update of the plugin, so that
+     * nobody waits for the night.
+     *
+     * @return int How many are still to look at.
+     */
+    public static function recheck_account_review(): int {
+        global $DB;
+
+        $review = self::review();
+        $still = [];
+        foreach ($review['account'] as $adultid) {
+            $row = $DB->get_record_sql(
+                "SELECT a.firstname, a.lastname, a.email, a.sourcekey, a.userid, u.firstname AS ufirstname,
+                        u.lastname AS ulastname
+                   FROM {local_oksigeniafamily_adult} a
+                   JOIN {user} u ON u.id = a.userid AND u.deleted = 0
+                  WHERE a.id = :id AND a.status = :active",
+                ['id' => $adultid, 'active' => api::ACTIVE]
+            );
+            if (!$row) {
+                continue;
+            }
+            $theirs = names::same_person(
+                (string) $row->firstname,
+                (string) $row->lastname,
+                (string) $row->ufirstname,
+                (string) $row->ulastname
+            ) || self::confirmed_same((string) $row->sourcekey, (int) $row->userid, (string) $row->email);
+            if (!$theirs) {
+                $still[] = $adultid;
+            }
+        }
+        self::set_review('account', $still);
+        self::adopt_account_names();
+
+        return count($still);
+    }
+
+    /**
      * The confirmations kept.
      *
      * @return string[]
