@@ -169,9 +169,26 @@ class work {
         return [[
             'text' => self::figure('work:alert:review', $count),
             'url' => $url->out(false),
-            'level' => 'today',
+            'level' => self::level('review'),
             'count' => $count,
         ]];
+    }
+
+    /**
+     * The class of an alert, as the dashboard block takes it. From its contract 4 (block 0.6.0): urgent, attend (someone
+     * waits for it) or review (to be looked at, without hurry). An older block knows only urgent and today, so the other
+     * two are today there.
+     *
+     * @param string $level urgent, attend or review.
+     * @return string
+     */
+    private static function level(string $level): string {
+        $board = '\\block_oksigeniatembiapo\\local\\board';
+        if ($level === 'urgent' || (class_exists($board) && defined($board . '::CONTRACT') && $board::CONTRACT >= 4)) {
+            return $level;
+        }
+
+        return 'today';
     }
 
     /**
@@ -203,7 +220,7 @@ class work {
         return [[
             'text' => self::figure('work:alert:mail', $count),
             'url' => $url->out(false),
-            'level' => 'today',
+            'level' => self::level('attend'),
             'count' => $count,
         ]];
     }
@@ -260,7 +277,8 @@ class work {
             $alerts[] = [
                 'text' => get_string('work:alert:closes' . ($count === 1 ? ':one' : ''), self::COMPONENT, $a),
                 'url' => (new \moodle_url('/local/oksigeniafamily/consent_report.php', ['id' => $request->id]))->out(false),
-                'level' => 'today',
+                // It closes today, with answers still missing.
+                'level' => self::level('urgent'),
                 'due' => (int) $request->deadline,
                 'count' => $count,
             ];

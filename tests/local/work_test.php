@@ -99,7 +99,7 @@ final class work_test extends \advanced_testcase {
         $this->assertCount(1, $alerts);
         $this->assertSame('One family to look at: the school\'s data says something else about an adult.', $alerts[0]['text']);
         $this->assertSame(1, $alerts[0]['count']);
-        $this->assertSame('today', $alerts[0]['level']);
+        $this->assertSame($this->level('review'), $alerts[0]['level']);
         $this->assertStringContainsString('/local/oksigeniafamily/family.php?id=' . $first, $alerts[0]['url']);
 
         families::set_review('account', [$linked]);
@@ -151,7 +151,7 @@ final class work_test extends \advanced_testcase {
         $this->assertCount(1, $door['alerts']);
         $this->assertSame('«Salida al Teide»: 2 students without an answer; it closes today.', $door['alerts'][0]['text']);
         $this->assertSame(2, $door['alerts'][0]['count']);
-        $this->assertSame('today', $door['alerts'][0]['level']);
+        $this->assertSame('urgent', $door['alerts'][0]['level']);
         $this->assertStringContainsString('id=' . $today, $door['alerts'][0]['url']);
 
         // An answer takes the student off; with none left today, no alert.
@@ -224,5 +224,17 @@ final class work_test extends \advanced_testcase {
         $this->assertSame($first, work::for_user((int) $manager->id));
         \cache::make('local_oksigeniafamily', 'work')->purge();
         $this->assertSame('1 family, 0 students, 0 adults with an account', work::for_user((int) $manager->id)[0]['status']);
+    }
+
+    /**
+     * The class the block takes: from its contract 4 the one asked; with an older block, or none, today.
+     *
+     * @param string $level attend or review.
+     * @return string
+     */
+    private function level(string $level): string {
+        $board = '\\block_oksigeniatembiapo\\local\\board';
+
+        return class_exists($board) && defined($board . '::CONTRACT') && $board::CONTRACT >= 4 ? $level : 'today';
     }
 }

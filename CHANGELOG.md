@@ -5,6 +5,13 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Changed (0.3.52-dev)
+
+- The alerts of «Your work» say their class, as the dashboard block takes them from its contract 4 (block 0.6.0): a
+  request for consent that closes today with answers missing is urgent; families with an adult whose mail does not
+  reach them, to attend to; families whose data the school's program says otherwise, to review. With an older block,
+  the last two are «today», as before.
+
 ### Fixed (0.3.51-dev)
 
 - An adult a person took out of a household stays out: the school's data no longer brings them back the next night. A
