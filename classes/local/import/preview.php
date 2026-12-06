@@ -112,7 +112,7 @@ class preview {
 
         $counts = $plan['counts'];
         $stats = [];
-        foreach (['familiesnew', 'adultsnew', 'adultschanged', 'childrennew', 'childrenleaving', 'errors'] as $name) {
+        foreach (['familiesnew', 'adultsnew', 'adultschanged', 'adultskeptout', 'childrennew', 'childrenleaving', 'errors'] as $name) {
             if ($counts[$name] > 0 || in_array($name, ['familiesnew', 'adultsnew', 'childrennew'], true)) {
                 $stats[] = [
                     'value' => $counts[$name],

@@ -1113,7 +1113,7 @@ class api {
             return;
         }
         $DB->update_record('local_oksigeniafamily_adult', (object) [
-            'id' => $adultid, 'status' => self::LEFT, 'timemodified' => time(),
+            'id' => $adultid, 'status' => self::LEFT, 'timemodified' => time(), 'leftby' => \core_text::substr($reason, 0, 20),
         ]);
 
         event\adult_removed::create([

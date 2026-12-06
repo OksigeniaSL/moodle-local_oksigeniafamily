@@ -510,6 +510,7 @@ $string['import:required'] = 'Obligatoria';
 $string['import:sample'] = 'Descargar un fichero con datos de ejemplo';
 $string['import:seepreview'] = 'Ver lo que cambiaría';
 $string['import:stat:adultschanged'] = 'Adultos con cambios';
+$string['import:stat:adultskeptout'] = 'Adultos que alguien quitó y no vuelven';
 $string['import:stat:adultsnew'] = 'Adultos nuevos';
 $string['import:stat:childrenleaving'] = 'Hijos que se van';
 $string['import:stat:childrennew'] = 'Hijos nuevos';

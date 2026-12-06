@@ -5,6 +5,15 @@ All notable changes to `local_oksigeniafamily` are listed here. The format follo
 
 ## [Unreleased]
 
+### Fixed (0.3.51-dev)
+
+- An adult a person took out of a household stays out: the school's data no longer brings them back the next night. A
+  parent who died is still a legal guardian in some management programs, which have no way to say it (Cifra's API gives
+  no such mark), so the school takes them out by hand, and until now the night's import put them back. Each adult who
+  leaves now keeps what took them out (`leftby`: manual, import, merged, closed); the import leaves out those taken out by
+  a person and says how many in its preview. Those the import itself took out come back with it, as before. On upgrade,
+  the adults taken out by a person, as the site's log tells it, are marked so.
+
 ### Added (0.3.50-dev)
 
 - An adult whose mail does not reach them (an address that comes back for good, that their provider blocks or that

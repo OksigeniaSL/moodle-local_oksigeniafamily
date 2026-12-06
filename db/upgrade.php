@@ -265,5 +265,36 @@ function xmldb_local_oksigeniafamily_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120505, 'local', 'oksigeniafamily');
     }
 
+    if ($oldversion < 2026120600) {
+        // What took an adult out of their household. One that a person took out, the school's data does not bring back
+        // (importer::plan()): a parent who died, whom the program still lists as a guardian (6 December 2026).
+        $table = new xmldb_table('local_oksigeniafamily_adult');
+        $field = new xmldb_field('leftby', XMLDB_TYPE_CHAR, '20', null, null, null, null, 'mailbadtime');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Those already taken out by a person, as the log of the site tells it.
+        if ($dbman->table_exists('logstore_standard_log')) {
+            $like = $DB->sql_like('other', ':reason');
+            $ids = $DB->get_fieldset_sql(
+                "SELECT DISTINCT objectid
+                   FROM {logstore_standard_log}
+                  WHERE eventname = :eventname AND $like",
+                ['eventname' => '\\local_oksigeniafamily\\event\\adult_removed', 'reason' => '%"reason":"manual"%']
+            );
+            foreach (array_chunk(array_filter(array_map('intval', $ids)), 500) as $chunk) {
+                [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
+                $DB->set_field_select(
+                    'local_oksigeniafamily_adult',
+                    'leftby',
+                    'manual',
+                    "id $in AND status = :left AND leftby IS NULL",
+                    $params + ['left' => 'left']
+                );
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120600, 'local', 'oksigeniafamily');
+    }
+
     return true;
 }

@@ -43,6 +43,7 @@
         <FIELD NAME="mailbadevent" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="What happened to it: bounce, blocked or spam"/>
         <FIELD NAME="mailbadwhy" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="What the other side said"/>
         <FIELD NAME="mailbadtime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When it was heard"/>
+        <FIELD NAME="leftby" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="What took them out of the household: manual (a person), import, merged, closed. A person's choice the school's data does not undo"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

@@ -54,7 +54,8 @@ class importer {
      *     It keeps its own source, so whatever made it still finds it; the source finds it again by its children.
      * @return array errors (each with line and message), families (those with something to say, see below), leaving (the
      *     children who would leave) and counts (familiesnew, familiesjoined, adultsnew, adultschanged, childrennew,
-     *     childrenleaving, errors and same, the people already there as they are).
+     *     childrenleaving, errors, same, the people already there as they are, and adultskeptout, those a person took out
+     *     of the household, whom the rows still bring).
      */
     public static function plan(array $rows, string $source = 'csv', bool $complete = false, array $joined = []): array {
         $errors = [];
@@ -282,11 +283,16 @@ class importer {
             $isjoined = (bool) $found;
         }
         $family = ['key' => $key, 'line' => $line, 'id' => $found ? (int) $found->id : 0, 'joined' => $isjoined,
-            'adults' => [], 'children' => []];
+            'adults' => [], 'children' => [], 'refused' => [], 'keptout' => 0];
         if ($found) {
             $conditions = ['familyid' => $found->id] + $active;
             foreach ($DB->get_records('local_oksigeniafamily_adult', $conditions) as $adult) {
                 $family['adults'][] = ['id' => (int) $adult->id, 'data' => (array) $adult, 'changes' => [], 'seen' => false];
+            }
+            // Those a person took out of this household: the file or the program does not bring them back.
+            $refused = ['familyid' => $found->id, 'status' => api::LEFT, 'leftby' => 'manual'];
+            foreach ($DB->get_records('local_oksigeniafamily_adult', $refused) as $adult) {
+                $family['refused'][] = (array) $adult;
             }
             foreach ($DB->get_records('local_oksigeniafamily_child', $conditions) as $child) {
                 $family['children'][] = [
@@ -349,6 +355,14 @@ class importer {
                     }
                 }
                 $family['adults'][$index]['seen'] = true;
+                return null;
+            }
+        }
+        // Someone a person took out of this household stays out, though the school's data still lists them: a parent who
+        // died is still a guardian in some programs, which have no way to say it (Cifra's, 6 December 2026).
+        foreach ($family['refused'] ?? [] as $refused) {
+            if (self::same_adult($refused, $data)) {
+                $family['keptout'] = ($family['keptout'] ?? 0) + 1;
                 return null;
             }
         }
@@ -529,8 +543,9 @@ class importer {
      */
     private static function counts(array $families, array $leaving, int $errors): array {
         $counts = ['familiesnew' => 0, 'familiesjoined' => 0, 'adultsnew' => 0, 'adultschanged' => 0, 'childrennew' => 0,
-            'childrenchanged' => 0, 'childrenleaving' => count($leaving), 'errors' => $errors, 'same' => 0];
+            'childrenchanged' => 0, 'childrenleaving' => count($leaving), 'errors' => $errors, 'same' => 0, 'adultskeptout' => 0];
         foreach ($families as $family) {
+            $counts['adultskeptout'] += (int) ($family['keptout'] ?? 0);
             $counts['familiesnew'] += $family['id'] ? 0 : 1;
             $counts['familiesjoined'] += empty($family['joined']) ? 0 : 1;
             foreach ($family['adults'] as $adult) {

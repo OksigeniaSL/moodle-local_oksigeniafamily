@@ -236,6 +236,40 @@ final class importer_test extends \advanced_testcase {
     }
 
     /**
+     * An adult a person took out of a household stays out, though the file still brings them: a parent who died is still
+     * a guardian in some programs. One the file itself took out comes back with it.
+     */
+    public function test_taken_out_by_a_person_stays_out(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $this->getDataGenerator()->create_user(['username' => 'leo.gil']);
+        $rows = $this->rows([
+            'F1,adult,Marta,Gil,,,,,M-1',
+            'F1,adult,Juan,Gil,,,,,J-1',
+            'F1,child,,,,,leo.gil,,',
+        ]);
+        importer::apply(importer::plan($rows));
+        $juan = $DB->get_record('local_oksigeniafamily_adult', ['sourcekey' => 'csv:J-1'], '*', MUST_EXIST);
+        $marta = $DB->get_record('local_oksigeniafamily_adult', ['sourcekey' => 'csv:M-1'], '*', MUST_EXIST);
+
+        api::remove_adult((int) $juan->id);
+        $this->assertSame('manual', $DB->get_field('local_oksigeniafamily_adult', 'leftby', ['id' => $juan->id]));
+        api::remove_adult((int) $marta->id, 'import');
+
+        $plan = importer::plan($rows);
+        $this->assertSame(1, $plan['counts']['adultskeptout']);
+        $this->assertSame(1, $plan['counts']['adultsnew']);
+        importer::apply($plan);
+        $active = $DB->get_fieldset_select('local_oksigeniafamily_adult', 'sourcekey', 'status = :active', ['active' => api::ACTIVE]);
+        $this->assertSame(['csv:M-1'], $active);
+
+        $again = importer::plan($rows);
+        $this->assertSame(1, $again['counts']['adultskeptout']);
+        $this->assertSame(0, $again['counts']['adultsnew']);
+    }
+
+    /**
      * With a complete list, children without an account who are not in it leave; those with an account do not, and
      * without saying it is complete, nobody does.
      */

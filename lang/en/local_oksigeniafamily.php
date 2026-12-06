@@ -510,6 +510,7 @@ $string['import:required'] = 'Required';
 $string['import:sample'] = 'Download a file with example data';
 $string['import:seepreview'] = 'See what would change';
 $string['import:stat:adultschanged'] = 'Adults with changes';
+$string['import:stat:adultskeptout'] = 'Adults a person took out, who stay out';
 $string['import:stat:adultsnew'] = 'New adults';
 $string['import:stat:childrenleaving'] = 'Children leaving';
 $string['import:stat:childrennew'] = 'New children';
